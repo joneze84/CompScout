@@ -56,6 +56,25 @@ def win_prob(tickets: int, others: float, total: int | None, winners: int = 1) -
     return 1 - miss
 
 
+def entry_odds(bought: list[tuple[str, int]], d: dict[str, Any], snaps: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The chance someone's own tickets have of a main prize: on sales so far, by the close, and when they last bought.
+
+    `bought` holds the time and number of tickets of each purchase. A count read since then already includes them.
+    """
+    n, sold, total = sum(k for _, k in bought), d.get("sold"), d.get("total")
+    if not n or not sold or not total or sold > total:
+        return None
+    winners, read = d.get("winners") or 1, d.get("sold_at") or d.get("detail_at") or ""
+    counted = sum(k for t, k in bought if t <= read)
+    if sold < counted:
+        return None  # the site's count is behind, or rounded too far to use
+    others, last = sold - counted, max(t for t, _ in bought)
+    before = [s["sold"] for s in snaps if s["sold"] is not None and s["ts"] <= last]
+    then = win_prob(n, max(0, before[-1] - sum(k for t, k in bought if t < last)), total, winners) if before and before[-1] else None
+    close = win_prob(n, max(others, d["projected"] - n), total, winners) if d.get("projected") else None
+    return {"tickets": n, "now": win_prob(n, others, total, winners), "then": then, "close": close}
+
+
 def percent(prob: float) -> str:
     """A chance as a percentage, to two figures however small it is: 12%, 1.3%, 0.0072%."""
     x = 100 * prob

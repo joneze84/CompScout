@@ -136,6 +136,7 @@ CREATE TABLE IF NOT EXISTS draws (
     winners INTEGER DEFAULT 1,
     status TEXT DEFAULT 'active',
     detail_at TEXT,
+    sold_at TEXT,                  -- when the number sold was last read from the site
     shut_at TEXT,                  -- when its own page last said that entries have closed
     end_seen INTEGER DEFAULT 0,    -- checks in a row that agreed on end_at
     end_before TEXT,               -- the closing date it had before, until the new one is confirmed
@@ -435,7 +436,7 @@ def init_db() -> None:
             have = {r[1] for r in con.execute("PRAGMA table_info(draws)")}
             for column, kind in (("image", "TEXT"), ("user_value", "REAL"), ("instants", "TEXT"), ("instant_sold", "INTEGER"),
                                  ("instants_at", "TEXT"), ("instant_odds", "REAL"), ("reader", "INTEGER DEFAULT 0"),
-                                 ("shut_at", "TEXT"), ("end_seen", "INTEGER DEFAULT 0"), ("end_before", "TEXT")):
+                                 ("shut_at", "TEXT"), ("sold_at", "TEXT"), ("end_seen", "INTEGER DEFAULT 0"), ("end_before", "TEXT")):
                 if column not in have:  # database made by an earlier version
                     con.execute(f"ALTER TABLE draws ADD COLUMN {column} {kind}")
             _refile(con)
@@ -602,6 +603,7 @@ def upsert_draw(d: dict[str, Any], now: datetime | None = None) -> dict[str, Any
     now = now or utcnow()
     ts = iso(now)
     result: dict[str, Any] = {"new": False, "moved": None}
+    counted = any(d.get(k) is not None for k in ("sold", "pct_sold", "left"))  # sales were read this time, not carried over
     with connect() as con:
         old = con.execute("SELECT * FROM draws WHERE draw_key = ?", (d["draw_key"],)).fetchone()
         rec = dict(d)
@@ -631,6 +633,11 @@ def upsert_draw(d: dict[str, Any], now: datetime | None = None) -> dict[str, Any
                     and not old["sold_is_estimate"] and rec.get("sold") is not None
                     and abs(rec["sold"] - old["sold"]) <= max(1, 0.006 * rec["total"])):
                 rec["sold"], rec["sold_is_estimate"] = old["sold"], 0
+            # Some lists round up, so 3 sold of 3,000 shows as 1%. While that percentage hasn't moved, the exact count still stands.
+            elif rec.get("sold_is_estimate") and old["sold"] is not None and not old["sold_is_estimate"] and rec.get("total") == old["total"] and rec.get("total"):
+                rounded = con.execute("SELECT sold FROM snapshots WHERE draw_key=? AND estimated=1 ORDER BY ts DESC LIMIT 1", (d["draw_key"],)).fetchone()
+                if rounded and rounded["sold"] == rec["sold"] and abs(rec["sold"] - old["sold"]) <= 0.01 * rec["total"] + 1:
+                    rec["sold"], rec["sold_is_estimate"] = old["sold"], 0
             # Sold tickets stay sold, so a slightly lower count comes from a page that lags behind.
             if (rec.get("sold") is not None and old["sold"] is not None and rec.get("total") == old["total"] and rec.get("total")
                     and not rec.get("sold_is_estimate") and not old["sold_is_estimate"]
@@ -678,6 +685,7 @@ def upsert_draw(d: dict[str, Any], now: datetime | None = None) -> dict[str, Any
             rec["sold"] = max(0, min(int(rec["sold"]), int(rec["total"])))
             rec["pct_sold"] = round(100 * rec["sold"] / rec["total"], 2)
         rec["last_seen"] = ts
+        rec["sold_at"] = ts if counted else old["sold_at"] if old else None
         if d.get("shut"):
             rec["shut_at"] = ts
         elif not old:
@@ -688,7 +696,7 @@ def upsert_draw(d: dict[str, Any], now: datetime | None = None) -> dict[str, Any
             "draw_key", "site_id", "url", "title", "image", "category", "price", "total", "sold", "pct_sold",
             "sold_is_estimate", "end_at", "end_precision", "first_end_at", "started_at", "cash_alt",
             "prize_value", "value_source", "instant_pool", "instant_total", "instant_left",
-            "instants", "instant_sold", "instants_at", "instant_odds", "reader", "max_per_user", "bundles", "postal", "draw_type", "winners", "detail_at", "first_seen",
+            "instants", "instant_sold", "instants_at", "instant_odds", "reader", "max_per_user", "bundles", "postal", "draw_type", "winners", "detail_at", "sold_at", "first_seen",
             "last_seen", "shut_at", "end_seen", "end_before", "status",
         ]
         rec["status"] = status
@@ -702,7 +710,7 @@ def upsert_draw(d: dict[str, Any], now: datetime | None = None) -> dict[str, Any
             + ", missed_scans=0",
             vals,
         )
-        if rec.get("sold") is not None:
+        if rec.get("sold") is not None and counted:
             last = con.execute(
                 "SELECT sold, ts FROM snapshots WHERE draw_key=? ORDER BY ts DESC LIMIT 1",
                 (rec["draw_key"],),

@@ -26,6 +26,7 @@ Most competition sites show you a big prize and a small ticket price. They don't
 - 💷 **Budget planner.** Say you have £20 to spend. It spreads it across the comps that give you the best chance, tells you how many tickets to buy in each, and works out your overall chance of winning something.
 - 🎯 **Real odds.** For example, "10 tickets at £1: 1 in 85 (1.2%) for the main prize, 1 in 12 (8.3%) for an instant win". It shows the odds on the tickets sold so far, and the likely odds by the close.
 - 👥 **Who else is in?** On sites that show their entry list, press one button to see who has the most tickets, how many people are in and where you come.
+- 🔄 **Have my odds changed?** Press **Check my odds** on anything you've entered. It reads the comp again, usually in about ten seconds, and shows your chance now next to what it was when you entered.
 - 🏆 **Did I win?** Mark a comp as entered and CompScout looks up the result after the draw. It shows who won and, where the site's list allows, how many tickets they had. Add your name or ticket numbers and it alerts you if the winner looks like you.
 - 🔍 **Find a prize.** Want an iPhone, a camper van or a set of golf clubs? Search every site at once and see who has it, at what price and at what odds. Save a search and it tells you when a new one appears.
 - ⏰ **Last-minute bargains.** Some draws close half empty. Watch one and CompScout checks it every few minutes in its last hour, then sounds an alert before it closes.

@@ -1474,6 +1474,40 @@ def page_data_cards(site: dict[str, Any], objects: list[dict[str, Any]]) -> list
     return list(cards.values())
 
 
+def doubtful(d: dict[str, Any], known: dict[str, Any]) -> bool:
+    """Whether the counts from one competition's page need checking against the site's list.
+
+    A page can show other counts, such as prizes left. Totals rarely change and sold tickets stay sold,
+    so a different total or a big drop is usually a misreading.
+    """
+    if d["sold"] is None or known["sold"] is None:
+        return d["sold"] is None
+    if known["total"] and d.get("total") != known["total"]:
+        return True
+    slack = 0.011 * (known["total"] or 0) + 1 if known["sold_is_estimate"] else max(5, 0.1 * known["sold"])
+    return known["sold"] - d["sold"] > slack or bool(known["total"] and d["sold"] - known["sold"] > 0.25 * known["total"])
+
+
+async def sales_from_list(sc: SiteScanner, site: dict[str, Any], wanted: dict[str, dict[str, Any]]) -> None:
+    """Fill in how many have sold from the site's list, for competitions whose own page didn't say or didn't add up."""
+    for listing in site["listing_urls"]:
+        for card in await sc.collect_cards(listing) + page_data_cards(site, sc.json_objects):
+            seen = sc.card_to_draw(card, db.utcnow())
+            d = wanted.get(seen["draw_key"]) if seen else None
+            if d and (seen.get("sold") is not None or seen.get("pct_sold") is not None):
+                sold, total = d.pop("page_said")
+                if seen.get("sold") is not None and not seen.get("sold_is_estimate"):
+                    d["sold"], d["total"] = seen["sold"], seen.get("total") or d["total"]
+                elif sold is not None and total and seen.get("pct_sold") is not None and abs(100 * sold / total - seen["pct_sold"]) <= 4:
+                    d["sold"], d["total"] = sold, total  # the list agrees with the page after all
+                else:
+                    d["sold"], d["pct_sold"], d["sold_is_estimate"] = seen.get("sold"), seen.get("pct_sold"), 1
+                    d["total"] = seen.get("total") or d["total"]
+                del wanted[seen["draw_key"]]
+        if not wanted:
+            return
+
+
 async def scan_site(browser: Any, site: dict[str, Any], settings: dict[str, Any], ua: str,
                     only: list[dict[str, Any]] | None = None) -> str:
     """Scan a site (or just some of its draws) and record the outcome."""
@@ -1489,14 +1523,22 @@ async def scan_site(browser: Any, site: dict[str, Any], settings: dict[str, Any]
     try:
         async with SiteScanner(browser, site, settings, ua) as sc:
             if only is not None:
+                unsure: dict[str, dict[str, Any]] = {}
                 for row in only[: sc.robots.pages(len(only), 240)]:
                     d = {**row, "bundles": json.loads(row["bundles"] or "[]"), "instants_at": None}
-                    known = (d["sold"], d["sold_is_estimate"])
                     d["sold"], d["pct_sold"] = None, None
                     await sc.add_detail(d, db.utcnow())
-                    if d["sold"] is None:
-                        d["sold"], d["sold_is_estimate"] = known
+                    if doubtful(d, row):
+                        d["page_said"] = d["sold"], d.get("total")
+                        d["sold"], d["pct_sold"], d["sold_is_estimate"] = None, None, 0  # storing it keeps the count already known
+                        d["total"] = row["total"] or d.get("total")
+                        if d.get("instants_at"):
+                            d["instant_sold"] = row["sold"]
+                        if not d["shut"]:
+                            unsure[d["draw_key"]] = d
                     draws.append(d)
+                if unsure and not site.get("counts_on_page"):
+                    await sales_from_list(sc, site, unsure)
                 store(site, draws)
                 return f"{site['name']}: refreshed {len(draws)} watched draw(s)"
 

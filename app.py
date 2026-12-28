@@ -363,6 +363,9 @@ def style() -> None:
     .cs-head {{font-size:.78rem}} .cs-head b, .cs-who.cs-head span {{color:{c['soft']}; font-weight:400}} .cs-head i {{background:none}}
     .cs-me {{background:{c['panel']}}} .cs-me b {{font-weight:700}} .cs-me i {{background:linear-gradient({c['blue']},{c['blue']}) left/var(--w) 100% no-repeat}}
     .cs-result {{font-size:.95rem; margin-top:.4rem}}
+    .cs-mine {{font-size:1.2rem; font-weight:680; line-height:1.3; margin-top:.4rem; font-variant-numeric:tabular-nums}}
+    .cs-mine small {{font-weight:450; font-size:.8em; color:{c['soft']}}} .cs-mine span {{font-weight:450; font-size:.92rem}}
+    .cs-news {{font-size:.92rem; font-weight:560; margin-top:.35rem}}
     @media (max-width:640px) {{.cs-who {{grid-template-columns:2.2rem 1fr 3rem 7.6rem}} .cs-who i {{display:none}}}}
     .cs-pick {{border-radius:8px; background:{c['panel']}; padding:.6rem .75rem; font-size:.86rem; color:{c['soft']}}}
     .cs-pick b {{display:block; font-size:1.15rem; color:{c['text']}}}
@@ -1800,7 +1803,7 @@ def page_entries() -> None:
         due = [e for e in entries if e["outcome"] == "pending" and e["draw_at"] and e["draw_at"] <= now]
         waiting = [e for e in entries if e["outcome"] == "pending" and e not in due]
         done = [e for e in entries if e["outcome"] != "pending"]
-        st.caption("CompScout checks the result of everything here after its draw. Add your name on each site, or your ticket numbers, and it can tell you if the winner looks like you.")
+        st.caption("Press Check my odds to read a competition again right now. After its draw, CompScout looks up the result. Add your name on each site, or your ticket numbers, and it can tell you if the winner looks like you.")
         looking = [e for e in due if e["draw_key"] and not (outcomes.get(e["draw_key"]) or {}).get("winners")]
         if looking:
             if monitor().busy("results"):
@@ -1809,12 +1812,22 @@ def page_entries() -> None:
                 monitor().launch("results", "winners.py", "--now")
                 st.rerun()
         if waiting:
-            st.download_button("Add these draws to my calendar", calendar(waiting), "competition-draws.ics", "text/calendar", icon=":material/event:")
+            mine = {e["draw_key"] for e in waiting}
+            open_now = [d for d in draws() if d["draw_key"] in mine]
+            stale = [d for d in open_now if not just_read(d)]
+            with st.container(horizontal=True):
+                everything = len(open_now) > 1 and st.button(f"Check my odds on all {len(open_now)}" if stale else "All up to date", type="primary", icon=":material/refresh:", disabled=not stale,
+                                                             help="Reads just the competitions you're waiting on. It usually takes under a minute.")
+                st.download_button("Add these draws to my calendar", calendar(waiting), "competition-draws.ics", "text/calendar", icon=":material/event:")
+            if everything:
+                check_odds(stale)
+                st.rerun()
+        only = len({e["draw_key"] for e in waiting}) == 1  # one competition, so its own button is the main one
         for title, group in (("Drawn: how did it go?", due), ("Waiting for the draw", waiting), ("Finished", done)):
             if group:
                 st.subheader(title)
                 for e in group[:40]:
-                    entry_row(e, outcomes.get(e["draw_key"] or ""))
+                    entry_row(e, outcomes.get(e["draw_key"] or ""), only)
         if len(done) + len(due) >= 2:
             ledger_charts(entries)
         frame = pd.DataFrame(entries).drop(columns=["draw_key", "site_id"])
@@ -1839,6 +1852,88 @@ def page_entries() -> None:
                 st.error("Give the competition a name first.")
 
 
+def odds_on(d: dict[str, Any]) -> dict[str, Any] | None:
+    """The chance that everything the person has bought in this draw gives them."""
+    bought = [(e["ts"], e["tickets"]) for e in db.ledger() if e["draw_key"] == d["draw_key"]]
+    return opt.entry_odds(bought, d, db.snapshots_for([d["draw_key"]])[d["draw_key"]])
+
+
+def just_read(d: dict[str, Any]) -> bool:
+    """Read in the last three minutes, or tried in the last two."""
+    seen, tried = db.parse_iso(d["sold_at"]), db.parse_iso(st.session_state.get("asked", {}).get(d["draw_key"], {}).get("at"))
+    now = db.utcnow()
+    return bool(seen and now - seen < timedelta(minutes=3) or tried and now - tried < timedelta(minutes=2))
+
+
+def check_odds(items: list[dict[str, Any]]) -> None:
+    """Read just these competitions again, keeping the old figures so the change can be shown."""
+    asked = st.session_state.setdefault("asked", {})
+    for d in items:
+        asked[d["draw_key"]] = {"at": db.iso(db.utcnow()), "sold": d["sold"], "now": (odds_on(d) or {}).get("now")}
+    listed = {s["id"] for s in db.load_sites() if s.get("list_only")}
+    pages, lists = [d["draw_key"] for d in items if d["site_id"] not in listed], sorted({d["site_id"] for d in items} & listed)
+    bar, until = st.progress(0.0, "Reading the latest ticket sales…"), time.time() + 100 + 15 * len(items)
+    for kind, flag, what in (("sniper", "--draws", pages), ("site", "--sites", lists)):
+        if not what:
+            continue
+        while not monitor().launch(kind, "scraper.py", flag, ",".join(what)) and time.time() < until:
+            time.sleep(0.5)  # another check of this kind is just finishing
+        while monitor().busy(kind) and time.time() < until:
+            job = db.current_job(kind) or {}
+            if (job.get("total") or 0) > 1:
+                bar.progress(min(1.0, (job["done"] or 0) / job["total"]), f"Reading the latest ticket sales: {job['done'] or 0} of {job['total']} sites done")
+            time.sleep(0.5)
+    touch()
+
+
+def my_odds_html(d: dict[str, Any]) -> str:
+    """Where the person's own tickets stand in a draw that is still open, and what the last check changed."""
+    if d["draw_type"] in ("instant_only", "reward"):
+        return ""
+    if d["suspect"]:
+        return '<div class="cs-meta">The ticket figures on this one don\'t add up, so check its page for the odds.</div>'
+    o, about = odds_on(d), "About " if d["sold_is_estimate"] else ""
+    out = []
+    if o:
+        whose = f"with all {o['tickets']:,} of your tickets, " if o["tickets"] > 1 and sum(e["draw_key"] == d["draw_key"] for e in db.ledger()) > 1 else ""
+        out.append(f'<div class="cs-mine">{both(odds(o["now"]))} <span>{whose}{"for the main prize " if d["inst"] else ""}if it was drawn now</span></div>')
+        then, close = odds(o["then"]) if o["then"] else "", odds(o["close"]) if o["close"] else ""
+        lines = ["The same as when you entered." if then == odds(o["now"]) else f"It was {then} when you entered." if then else "",
+                 f"Likely nearer {close} by the close." if close and close != odds(o["now"]) else ""]
+        out.append(f'<div class="cs-meta">{esc(" ".join(x for x in lines if x))}</div>')
+    if d["sold"] is not None and d["total"]:
+        out.append(f'<div class="cs-meta">{about}{d["sold"]:,} of {d["total"]:,} tickets sold, read {esc(ago(d["sold_at"] or d["detail_at"] or d["last_seen"]))}.</div>')
+    if not o:
+        out.insert(0, '<div class="cs-meta">' + ("The site hasn't counted your tickets yet, so your odds aren't known." if d["sold"] is not None and d["total"] else "This site doesn't show how many tickets have sold, so your odds can't be worked out.") + "</div>")
+    asked = st.session_state.get("asked", {}).get(d["draw_key"])
+    if asked and db.utcnow() - db.parse_iso(asked["at"]) < timedelta(minutes=10):
+        when = f"Checked {ago(d['sold_at'])}: "
+        rest = db.parse_iso(db.health().get(d["site_id"], {}).get("cooldown_until"))
+        if (d["sold_at"] or "") < asked["at"]:
+            news = f"This site has asked for a break until {rest.astimezone(UK):%H:%M}, so these are the figures from before." if rest and rest > db.utcnow() else \
+                "The site didn't give a new count just now, so these are the figures from before."
+        elif asked["sold"] is None or not o or not asked["now"]:
+            news = when + "these are the latest figures."
+        elif d["sold"] < asked["sold"]:
+            news = when + f"the site now gives an exact count, which puts your odds at {odds(o['now'])}."
+        elif d["sold"] == asked["sold"]:
+            news = when + "nothing more has sold, so your odds are the same."
+        else:
+            more = d["sold"] - asked["sold"]
+            begin = when + f"{more:,} more ticket{'s have' if more != 1 else ' has'} sold"
+            news = begin + (f", but your odds are still {odds(o['now'])}." if odds(asked["now"]) == odds(o["now"]) else f", so your odds went from {odds(asked['now'])} to {odds(o['now'])}.")
+        out.append(f'<div class="cs-news">{esc(news)}</div>')
+    return "".join(out)
+
+
+def last_odds(e: dict[str, Any], source: dict[str, Any] | None) -> str:
+    """The chance to show beside an entry that can no longer change: the final sales if they're known, or what was expected."""
+    o = odds_on(source) if source else None
+    if o:
+        return f"{odds(o['now'])} at the last check"
+    return (f"expected {odds(e['win_prob'])}" if e["draw_key"] else f"{odds(e['win_prob'])} chance") if e["win_prob"] else ""
+
+
 def outcome_html(e: dict[str, Any], found: dict[str, Any] | None, site: dict[str, Any] | None) -> str:
     """Who won this one, or how the search for its result is going."""
     if found and found["winners"]:
@@ -1861,14 +1956,18 @@ def outcome_html(e: dict[str, Any], found: dict[str, Any] | None, site: dict[str
 
 
 @st.fragment
-def entry_row(e: dict[str, Any], found: dict[str, Any] | None = None) -> None:
-    source = db.rows("SELECT image, category FROM draws WHERE draw_key=?", (e["draw_key"],)) if e["draw_key"] else []
+def entry_row(e: dict[str, Any], found: dict[str, Any] | None = None, only: bool = False) -> None:
+    source = db.rows("SELECT * FROM draws WHERE draw_key=?", (e["draw_key"],)) if e["draw_key"] else []
     site = next((s for s in db.load_sites() if s["id"] == e["site_id"]), None)
+    live = next((d for d in draws() if d["draw_key"] == e["draw_key"]), None) if e["outcome"] == "pending" and e["draw_key"] else None
     with st.container(border=True):
         pic, info, act = st.columns([0.6, 3.4, 1.3], gap="medium", vertical_alignment="center")
         pic.html(picture(source[0] if source else {"category": e["category"]}))
         paid = "free entry" if e["method"] != "paid" else f"{opt.money(e['spend'])} spent" if e["spend"] else "nothing spent"
-        chance = f" · {opt.one_in(e['win_prob'])} chance" if e["win_prob"] else ""
+        chance = "" if live else last_odds(e, source[0] if source else None)
+        chance = f" · {chance}" if chance else ""
+        ends = db.parse_iso(e["draw_at"])
+        shut = bool(source and source[0]["status"] == "closed" and e["outcome"] == "pending" and ends and ends > db.utcnow())
         result = {"won": f"Won {opt.money(e['winnings'])}", "lost": "No win"}.get(e["outcome"], "")
         if e["winnings"] and e["outcome"] != "won":
             result = f"Instant win of {opt.money(e['winnings'])}" + (", no main prize" if e["outcome"] == "lost" else "")
@@ -1876,9 +1975,14 @@ def entry_row(e: dict[str, Any], found: dict[str, Any] | None = None) -> None:
         info.html(f'<div class="cs-title">{esc(e["title"])}</div><div class="cs-meta">{esc((site["name"] + " · ") if site else "")}'
                   f'{e["tickets"]:,} ticket{"s" * (e["tickets"] != 1)} · {esc(paid)}{esc(chance)} · {esc(local(e["draw_at"], "draw %a %d %b %Y") if e["draw_at"] else "draw date not shown")}</div>'
                   + (f'<div class="cs-meta">🎫 {esc(e["notes"])}</div>' if e["notes"] else "")
-                  + (f'<div class="cs-verdict tone-{tone}">{esc(result)}</div>' if result else "") + outcome_html(e, found, site))
+                  + (f'<div class="cs-verdict tone-{tone}">{esc(result)}</div>' if result else "") + (my_odds_html(live) if live else '<div class="cs-meta">Tickets are no longer on sale, so your odds won\'t change now.</div>' if shut else "") + outcome_html(e, found, site))
         with act:
-            live = next((d for d in draws() if d["draw_key"] == e["draw_key"]), None) if e["outcome"] == "pending" and e["draw_key"] else None
+            if live and live["draw_type"] not in ("instant_only", "reward"):
+                fresh = just_read(live)
+                if st.button("Up to date" if fresh else "Check my odds", key=f"od-{e['id']}", width="stretch", type="primary" if only and not fresh else "secondary", icon=":material/refresh:", disabled=fresh,
+                             help="Reads this one competition again, usually in about ten seconds, and shows whether your odds have moved."):
+                    check_odds([live])
+                    st.rerun(scope="fragment")
             if live and live["has_list"] and st.button("Who else is in?", key=f"we-{e['id']}", width="stretch", icon=":material/groups:"):
                 who_else(live)
             if e["outcome"] == "pending" and found and found["winners"] and not any(w["me"] for w in found["winners"]):

@@ -42,7 +42,7 @@ CompScout reads the live figures from over 100 UK prize competition sites, works
 - **Find a prize.** Type what you'd like to win and compare every site that has it.
 - **Sites.** Every site CompScout checks. Pick one to see all its comps and read its promise that draws go ahead.
 - **Budget.** Say how much you want to spend and it builds a mix of comps, with the number of tickets for each and your overall chance of winning something. Press **Swap it** to change any you don't like.
-- **My entries.** What you've entered, spent and won, the result of each draw once the site publishes it, and how your luck compares with the odds.
+- **My entries.** What you've entered, spent and won, how your odds stand right now, the result of each draw once the site publishes it, and how your luck compares with the odds.
 - **Analytics.** Charts of which prizes give the most back, how fast draws are selling and which sites leave the most tickets unsold.
 - **Manage sites.** Look for new sites, add one you know, or switch one off.
 - **Settings.** Your limits, your name on the sites, how often sites are checked, and how the app opens and closes.
@@ -60,6 +60,7 @@ CompScout reads the live figures from over 100 UK prize competition sites, works
 - **Record a win or a loss?** Open **My entries**, press **Record result** and choose what happened. If the winner wasn't you, press **It wasn't me**.
 - **Add a site?** Open **Manage sites**, type its address and press **Check it**. It can be added if it promises its draws go ahead however many tickets sell.
 - **Get odds for Elite Competitions?** Its public list hides the ticket totals. Press **Add the numbers** on Deals and type in the maximum entries for each comp once. The odds then stay up to date.
+- **See if my odds have changed?** Open **My entries** and press **Check my odds** on a comp, or the button at the top to check them all. It reads the site again, usually in about ten seconds, and shows your odds now, what they were when you entered and what changed since the last look.
 - **Get the newest figures for one comp?** Press **What are my chances?**, then **Get the latest numbers**.
 - **Keep it running in the background?** In **Settings**, turn on **Keep checking after I close it**. You can turn on **Windows notifications** there too.
 - **Stop the coffee reminders?** Type the code from your Buy Me a Coffee thank-you message under **About CompScout** in Settings.
