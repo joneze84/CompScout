@@ -491,7 +491,7 @@ def mark_quiet(draws: list[dict[str, Any]], fills: dict[str, dict[str, float]]) 
 
 
 def is_gem(d: dict[str, Any], s: dict[str, Any]) -> bool:
-    if not d["scorable"] or not d.get("ev_ratio") or not d["price"] or not d["value"] or not d["hours_left"] or d.get("quiet"):
+    if not d["scorable"] or not d.get("ev_ratio") or not d["price"] or not d["value"] or not d["hours_left"] or d.get("quiet") or d.get("too_good"):
         return False
     if d["price"] > s["gem_max_price"] or d["value"] < s["gem_min_prize"] or d["total"] - d["sold"] < 1:
         return False
@@ -665,7 +665,7 @@ def split_budget(evaluated: list[dict[str, Any]], budget: float, objective: str 
     pool: list[dict[str, Any]] = []
     counts: dict[str, tuple[bool, float, float]] = {}  # does the main prize count, instant prizes that count, tickets they are among
     for d in evaluated:
-        if not d["scorable"] or d.get("quiet") or not d["price"] or not d["hours_left"] or d["price"] > budget:
+        if not d["scorable"] or d.get("quiet") or d.get("too_good") or not d["price"] or not d["hours_left"] or d["price"] > budget:
             continue
         inst = d.get("inst") if s else None
         good = sum(p["n_left"] for p in inst["known"] if p["k"] in REAL and (prize_worth(p, s) or 0) >= min_prize) if inst else 0

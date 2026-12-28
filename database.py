@@ -84,12 +84,14 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "hide_free": True,
     "f_sites": [],
     "f_instant": False,
+    "helped": {},                # the filters as they were before Help me choose set them; empty when it hasn't
     # How the app opens and closes
     "app_window": True,          # open in its own window instead of a browser tab
     "keep_running": False,       # keep checking after the window is closed
     "popups": False,             # Windows notifications for new alerts
     # The coffee reminder
-    "coffee_next": "",           # when it may next appear; set a week ahead the first time the app opens
+    "coffee_day": "",            # the last day it appeared as the app opened
+    "coffee_next": "",           # when it may appear once more that day; empty once it has
     "coffee_off": False,         # a thank-you code was entered
     # Postal entry costs (Royal Mail prices from 7 April 2026)
     "stamp_first": 1.80,

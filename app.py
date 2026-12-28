@@ -201,7 +201,7 @@ def load_draws(sig: str, settings_json: str, edits: int) -> list[dict[str, Any]]
 def draws() -> list[dict[str, Any]]:
     """Live draws only. Anything past its closing time drops out here, even between scans."""
     now = db.utcnow()
-    live = [d for d in load_draws(signature(), json.dumps(S, sort_keys=True), st.session_state.get("edits", 0))
+    live = [d for d in load_draws(signature(), json.dumps({k: v for k, v in S.items() if not k.startswith("coffee")}, sort_keys=True), st.session_state.get("edits", 0))
             if not d["end_at"] or db.parse_iso(d["end_at"]) > now]
     allowance = max(0.0, S["monthly_cap"] - db.spent_this_month())
     entered: dict[str, int] = {}
@@ -917,10 +917,112 @@ def every_category() -> None:
     save(f_categories=[])
 
 
+WISHES = {  # the choices in Help me choose, and the categories each stands for
+    "💷 Cash": ["Cash"], "🚗 Cars, vans & bikes": ["Cars", "Vans & campers", "Motorbikes & e-bikes"],
+    "📱 Phones & tech": ["Phones & tablets", "PCs & laptops", "TV, audio & smart home", "Gadgets & cameras"], "🎮 Gaming": ["Gaming & consoles"],
+    "✈️ Holidays & days out": ["Holidays & experiences", "Concerts, sport & events"], "⌚ Watches & jewellery": ["Watches", "Gold, silver & jewellery"],
+    "🏠 For the home": ["Houses", "Kitchen & coffee", "Home & cleaning", "Garden & outdoors"], "🛠️ Tools & farm": ["Tools & DIY", "Farm & fuel"],
+    "🧸 Pokémon, LEGO & toys": ["Pokémon & TCG", "Sports cards", "LEGO", "Toys & collectables"], "🎣 Fishing, golf & sport": ["Fishing", "Golf", "Sport & memorabilia"],
+    "👜 Fashion & beauty": ["Designer & fashion", "Beauty & fragrance"], "🎸 Music": ["Guitars & music"], "🥃 Whisky, wine & beer": ["Whisky, wine & beer"],
+    "🎁 Vouchers": ["Vouchers & gift cards"],
+}
+SOON = {"In 24 hours": 24, "In 3 days": 72, "In a week": 168, "Any time": 2000}
+MATTERS = ["Best chance of winning", "Best value for money", "Biggest prize"]
+FILTERS = {"per_comp": "pc", "f_categories": "fc", "f_sites": "fs", "f_max_price": "fp", "f_max_odds": "fo", "f_max_hours": "fh", "f_min_prize": "fm",
+           "f_cash_only": "fx", "f_instant": "fi"}  # each saved filter and the box that shows it
+
+
+def matches(live: list[dict[str, Any]], kinds: list[str], words: str, spend: float, hours: int, floor: float, aim: str) -> list[dict[str, Any]]:
+    """The competitions that fit the answers, best first, with what the money buys in each. A spend of 0 means free ones."""
+    named = {d["draw_key"] for d, inside in finder.find(words, live) if not inside} if words.strip() else None
+    out = []
+    for d in live:
+        if (d["entered"] or not d["scorable"] or not d["final_prob"] or d["draw_type"] in ("instant_only", "reward") or d["verdict"]["label"] == "Sold out"
+                or d.get("suspect") or d.get("quiet") or d.get("too_good") or d["hours_left"] is None or d["hours_left"] > hours or (d["value"] or 0) < floor):
+            continue
+        if (named is not None and d["draw_key"] not in named) or (kinds and d["category"] not in kinds) or (not kinds and named is None and d["category"] == "Site credit & tickets"):
+            continue
+        if bool(spend) != bool(d["price"]):
+            continue
+        n = opt.tickets_for(d, spend) if spend else max(1, d["verdict"]["tickets"])
+        if n:
+            out.append({"draw": d, "tickets": n, "cost": opt.cost_of(d, n) if spend else 0.0, "prob": chance_with(d, n) or 0.0})
+    order = {MATTERS[0]: lambda r: r["prob"], MATTERS[1]: lambda r: (r["draw"]["ev_ratio"] or 0) if spend else r["prob"] * (r["draw"]["value"] or 0),
+             MATTERS[2]: lambda r: (r["draw"]["value"] or 0, r["prob"])}[aim]
+    return sorted(out, key=order, reverse=True)
+
+
+def set_filters(values: dict[str, Any], words: str, view: str) -> None:
+    save(**values)
+    for name, value in values.items():
+        if name in FILTERS:
+            st.session_state[FILTERS[name]] = value
+    st.session_state.fw, st.session_state.view = words, view
+
+
+def show_matches(kinds: list[str], words: str, spend: float, hours: int, floor: float) -> None:
+    before = S["helped"] or {k: S[k] for k in FILTERS}
+    set_filters({"per_comp": spend or S["per_comp"], "f_categories": kinds, "f_sites": [], "f_max_price": spend or S["f_max_price"], "f_max_odds": 10_000_000, "f_max_hours": hours,
+                 "f_min_prize": floor, "f_cash_only": False, "f_instant": False, "helped": before}, words, "Everything" if spend else "Free entries")
+
+
+def clear_matches() -> None:
+    set_filters({**S["helped"], "helped": {}}, "", "Worth a look")
+
+
+def plan_matches(kinds: list[str], spend: float, hours: int, floor: float) -> None:
+    save(budget=max(1.0, spend))
+    st.session_state.update(bb=max(1.0, spend), bf=max(5.0, floor), bh=min(720, hours), bk=kinds)
+
+
+@st.dialog("Help me choose", width="large", icon=":material/explore:")
+def helper() -> None:
+    """A few questions, then the competitions that fit best."""
+    wanted = st.pills("1. What would you like to win? Pick as many as you like, or none for anything.", list(WISHES), selection_mode="multi", key="h-kinds")
+    words = st.text_input("Or type a prize", placeholder="PS5, Rolex, caravan…", key="h-words")
+    a, b = st.columns(2)
+    spend = a.number_input("2. How much would you spend on one competition? (£)", 0.0, 1000.0, float(S["per_comp"]), step=1.0, key="h-spend", help="Put 0 to see only the free ones.")
+    floor = b.number_input("Prize worth at least (£)", 0.0, 1_000_000.0, 50.0, step=50.0, key="h-floor")
+    hours = SOON[st.segmented_control("3. How soon should it draw?", list(SOON), default="In 3 days", key="h-soon") or "Any time"]
+    aim = st.segmented_control("4. What matters most?", MATTERS, default=MATTERS[0], key="h-aim") or MATTERS[0]
+    kinds = [c for w in wanted for c in WISHES[w]]
+    found = matches(draws(), kinds, words, spend, hours, floor, aim)
+    st.divider()
+    if not found:
+        st.info("Nothing fits all of that. Try a longer time, a smaller prize or a different type.", icon=":material/search_off:")
+        return
+    best: list[dict[str, Any]] = []
+    for r in found:  # no more than two from one site, so there is a spread
+        if sum(x["draw"]["site_id"] == r["draw"]["site_id"] for x in best) < 2 and len(best) < 5:
+            best.append(r)
+    fit = "1 competition fits" if len(found) == 1 else f"{len(found):,} competitions fit"
+    shown = "" if len(found) == 1 else f" Here are the best {len(best)}" + (f", with what {opt.money(spend)} buys in each." if spend else ".")
+    st.markdown(f"**{fit}.**{shown}")
+    for r in best:
+        d, n = r["draw"], r["tickets"]
+        about_it = " · ".join(x for x in (f"{opt.money(d['value'])} prize" if d["value"] else "", opt.when_text(d["end_at"], d["end_precision"])) if x)
+        count = f"{n:,} ticket{'s' * (n != 1)}" + (f" for {opt.money(r['cost'])}" if spend else "")
+        with st.container(border=True, key=f"card-{d['verdict']['tone']}-help-{d['draw_key']}"):
+            pic, info, act = st.columns([.9, 2.6, 1.7], gap="medium", vertical_alignment="center")
+            pic.html(picture(d))
+            info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div><div class="cs-meta">{esc(about_it)}</div>')
+            act.html(f'<div class="cs-pick">{"What it buys" if spend else "Free entries allowed"}<b>{esc(count)}</b>{esc(odds(r["prob"]))} for the main prize</div>')
+            act.link_button("Open competition", d["url"], width="stretch", icon=":material/open_in_new:")
+    x, y = st.columns(2)
+    if x.button("See every match on Deals", key="h-all", type="primary", width="stretch", icon=":material/list:", on_click=show_matches, args=(kinds, words, spend, hours, floor)):
+        st.rerun()
+    if spend and y.button("Spread that money over several", key="h-plan", width="stretch", icon=":material/payments:", on_click=plan_matches, args=(kinds, spend, hours, floor),
+                          help="Opens the Budget page, which builds a mix and works out your overall chance."):
+        st.switch_page(PAGES["budget"])
+
+
 def page_deals() -> None:
-    st.title("Best draws right now")
+    title, ask = st.columns([3, 1.2], vertical_alignment="bottom")
+    title.title("Best draws right now")
     if empty_state():
         return
+    if ask.button("Help me choose", key="help-me", width="stretch", icon=":material/explore:", help="Asks what you'd like to win and spend, then shows the best matches."):
+        helper()
     live = draws()
     good = [d for d in live if d["verdict"]["tone"] in ("good", "early") and d["price"]]
     today = [d for d in live if d["hours_left"] is not None and d["hours_left"] <= 24]
@@ -929,7 +1031,16 @@ def page_deals() -> None:
           (f"spent of your {opt.money(S['monthly_cap'])} monthly limit", opt.money(spent) if spent else "£0")])
     if spent >= S["monthly_cap"]:
         st.warning("You have reached your monthly limit, so ticket counts for paid draws show nothing until next month.", icon=":material/block:")
+    if S["helped"]:
+        note, undo = st.columns([4, 1.3], vertical_alignment="center")
+        note.info("These are your matches from Help me choose. You can change the filters below.", icon=":material/explore:")
+        undo.button("Back to all deals", key="help-undo", width="stretch", icon=":material/undo:", on_click=clear_matches)
+    else:
+        hot_deals(live, good)
+    all_deals(live)
 
+
+def hot_deals(live: list[dict[str, Any]], good: list[dict[str, Any]]) -> None:
     head, limit = st.columns([3, 1.2], vertical_alignment="bottom")
     head.subheader("Hot deals")
     limit.number_input("Spend on each competition, up to (£)", 0.0, 1000.0, float(S["per_comp"]), step=1.0, key="pc", on_change=remember, args=("per_comp", "pc"),
@@ -959,8 +1070,10 @@ def page_deals() -> None:
             st.session_state.open_site = next(iter(names))
             st.switch_page(PAGES["sites"])
 
+
+def all_deals(live: list[dict[str, Any]]) -> None:
     left, right = st.columns([3, 1.2], vertical_alignment="bottom")
-    left.subheader("All competitions")
+    left.subheader("Your matches" if S["helped"] else "All competitions")
     waiting = free_queue(live)
     if waiting and right.button(f"Enter the {len(waiting)} free ones" if len(waiting) > 1 else "Enter the free one", key="free-go", width="stretch", icon=":material/bolt:",
                                                         help="Takes you through the free online entries one at a time."):
@@ -968,7 +1081,7 @@ def page_deals() -> None:
         free_run()
     names = {s["id"]: s["name"] for s in sorted(db.load_sites(), key=lambda s: s["name"].lower()) if s["enabled"]}
     find, site, free = st.columns([1.5, 1.7, 1], vertical_alignment="bottom")
-    words = find.text_input("Search", placeholder="Prize or site name", icon=":material/search:")
+    words = find.text_input("Search", key="fw", placeholder="Prize or site name", icon=":material/search:")
     site.multiselect("Sites", list(names), default=[i for i in S["f_sites"] if i in names], format_func=names.get, placeholder="All sites", key="fs",
                      on_change=remember, args=("f_sites", "fs"))
     free.toggle("Hide free entries", bool(S["hide_free"]), key="hf", on_change=remember, args=("hide_free", "hf"))
@@ -1041,7 +1154,7 @@ def page_deals() -> None:
 def shelves(live: list[dict[str, Any]]) -> list[tuple[str, str, list[tuple[dict[str, Any], str, str]]]]:
     """Short lists that each answer one question, best first: (heading, what it means, [(draw, headline, small print)])."""
     ready = [d for d in live if not d["entered"] and not (S["hide_free"] and is_free(d)) and d["verdict"]["label"] != "Sold out"]
-    priced = [d for d in ready if d["scorable"] and d["price"] and d["final_prob"] and not d.get("quiet") and d["hours_left"]]
+    priced = [d for d in ready if d["scorable"] and d["price"] and d["final_prob"] and not d.get("quiet") and not d.get("too_good") and d["hours_left"]]
     most = S["gem_max_price"]
     cheap = [d for d in priced if d["price"] <= most]
     started: dict[str, str] = {}
@@ -1252,14 +1365,16 @@ def page_budget() -> None:
     a, b, c, e = st.columns(4)
     budget = a.number_input("Spend (£)", 1.0, 5000.0, float(S["budget"]), step=5.0, key="bb", on_change=remember, args=("budget", "bb"))
     aim = b.selectbox("Aim for", ["Winning something", "Most prize money"])
-    floor = c.number_input("Prize worth at least (£)", 5.0, 100_000.0, 50.0, step=25.0,
+    floor = c.number_input("Prize worth at least (£)", 5.0, 100_000.0, 50.0, step=25.0, key="bf",
                            help="Instant wins count too, if they are cash or a real prize worth this much. Lower it to bring in more of them.")
-    hours = e.number_input("Closing within (hours)", 1, 720, 72)
+    hours = e.number_input("Closing within (hours)", 1, 720, 72, key="bh")
     left, right = st.columns(2)
     spread = left.slider("Spread over at least this many competitions", 1, 15, 3, help="A higher number puts less into each one.")
     live = [d for d in draws() if d["hours_left"] is not None and d["hours_left"] <= hours]
     have = {d["category"] or "Other" for d in live}
-    kinds = right.multiselect("Only these prizes", [x for x in CATEGORIES if x in have], placeholder="Anything except site credit")
+    if "bk" in st.session_state:  # a type with nothing closing in time isn't offered
+        st.session_state.bk = [x for x in st.session_state.bk if x in have]
+    kinds = right.multiselect("Only these prizes", [x for x in CATEGORIES if x in have], placeholder="Anything except site credit", key="bk")
     skipped = st.session_state.get("skip", [])
     room = max(0.0, S["monthly_cap"] - db.spent_this_month())
     if budget > room:
@@ -1293,6 +1408,8 @@ def page_budget() -> None:
                 enter(r["draw"], r["tickets"], r["cost"], r["main"] or None)
             saved(f"Saved {len(lines)} entr{'ies' if len(lines) != 1 else 'y'}. You can record the results in My entries.")
     y.download_button("Add the draws to my calendar", calendar([r["draw"] for r in lines]), "compscout-draws.ics", "text/calendar", icon=":material/calendar_add_on:", width="stretch")
+    if COFFEE_PAGE and not S["coffee_off"]:
+        st.caption(f"CompScout compared {plan['considered']:,} competitions to build this. If it helps, you could [buy me a coffee]({COFFEE_PAGE}).")
     a_year(lines)
 
 
@@ -1512,7 +1629,7 @@ def entry_row(e: dict[str, Any]) -> None:
                     db.update_ledger(k, outcome={"I won": "won", "No win": "lost"}.get(pick, "pending"), winnings=worth, notes=note.strip())
                     if worth and worth > (e["winnings"] or 0) and pick != "Not drawn yet" and not S["coffee_off"]:
                         st.session_state.coffee = "win"
-                        save(coffee_next=db.iso(db.utcnow() + timedelta(days=14)))
+                        save(coffee_day=datetime.now().strftime("%Y-%m-%d"), coffee_next="")  # this one takes the place of the later reminder
                     saved("Result saved.")
                 if b.button("Remove", key=f"rd-{k}", width="stretch", help="Deletes this entry from your history."):
                     db.delete_ledger(k)
@@ -1802,6 +1919,24 @@ def page_settings() -> None:
     about()
 
 
+def page_help() -> None:
+    """The guide that comes with the app, which is also the one shown on GitHub."""
+    try:
+        first, *parts = (db.APP_DIR / "GUIDE.md").read_text(encoding="utf-8").split("\n## ")
+    except OSError:
+        st.title("How to use CompScout")
+        st.link_button("Read the guide on GitHub", f"{HOME_PAGE}/blob/main/GUIDE.md", icon=":material/open_in_new:")
+        return
+    title, _, intro = first.partition("\n")
+    st.title(title.lstrip("# "))
+    st.markdown(intro)
+    for i, part in enumerate(parts):
+        heading, _, text = part.partition("\n")
+        with st.expander(heading.strip(), expanded=i == 0):
+            st.markdown(text.replace("$", "\\$"))
+    st.link_button("Report a bug or suggest an idea", f"{HOME_PAGE}/issues/new", icon=":material/feedback:", help="Opens GitHub, where you need a free account. What you write there is public.")
+
+
 def about() -> None:
     st.subheader("About CompScout")
     st.write("CompScout is free and fully independent. It isn't advertising, no competition site pays for it or has any say in it, "
@@ -1841,10 +1976,21 @@ def coffee_later() -> None:
 
 @st.dialog("CompScout runs on coffee", width="small", icon=":material/local_cafe:", on_dismiss=coffee_later)
 def coffee_note() -> None:
-    if st.session_state.coffee == "win":
+    why, hour = st.session_state.coffee, datetime.now().hour
+    if why == "win":
         st.write("**Congratulations on your win!** If CompScout helped you find it, you could buy me a coffee to celebrate.")
+    elif why == "welcome":
+        st.write("**Welcome to CompScout!** I make it in my spare time and give it away free, with nothing locked. "
+                 "The first check of every site takes around ten minutes, and competitions appear as each one is read. The Help page shows you how to use it.")
+        st.write("If you find it useful, you could buy me a coffee.")
+    elif why == "later":
+        st.write("**I hope CompScout has been useful today.** If it's saved you some time or helped you find a good comp, you could buy me a coffee.")
     else:
-        st.write("I make CompScout in my spare time and give it away free. If it's helped you find a good comp, you could buy me a coffee.")
+        live = draws()
+        best = sum(d["verdict"]["tone"] in GLOW and bool(d["price"]) for d in live)  # as counted on the Deals page
+        st.write(f"**Good {'morning' if 4 <= hour < 12 else 'afternoon' if 12 <= hour < 18 else 'evening'}!** "
+                 + (f"There are {len(live):,} live competitions to look through" + (f", and {best} stand{'s' if best == 1 else ''} out on the figures." if best else ".") if live else "Good luck today."))
+        st.write("I make CompScout in my spare time and give it away free. If it helps you, you could buy me a coffee.")
     st.write("Every one goes towards putting CompScout online, so it works on your phone with nothing to install.")
     a, b = st.columns(2)
     a.link_button("Buy me a coffee", COFFEE_PAGE, type="primary", icon=":material/local_cafe:", width="stretch")
@@ -1854,18 +2000,19 @@ def coffee_note() -> None:
 
 
 def coffee_reminder() -> None:
-    """Now and then as the app opens, and after a win is recorded. It stays up until it is answered."""
+    """The first time the app opens each day, once more later that day, and after a win is recorded. It stays up until it is answered."""
     if S["coffee_off"] or not COFFEE_PAGE:
         return
-    now = db.utcnow()
-    if not S["coffee_next"]:
-        save(coffee_next=db.iso(now + timedelta(days=7)))
-    due = S["coffee_next"] <= (db.iso(now) or "")
-    if "coffee_asked" not in st.session_state:  # only as the app opens, so it never lands on top of something else
-        st.session_state.coffee_asked = True
-        if due:
-            st.session_state.coffee = "due"
-            save(coffee_next=db.iso(now + timedelta(days=14)))
+    now, today = db.utcnow(), datetime.now().strftime("%Y-%m-%d")
+    moved = st.session_state.get("coffee_page") != page.title  # as the app opens or a page is changed, so it never lands on top of something else
+    st.session_state.coffee_page = page.title
+    if moved and "coffee" not in st.session_state:
+        if S["coffee_day"] != today:
+            st.session_state.coffee = "day" if S["coffee_day"] or S["coffee_next"] else "welcome"
+            save(coffee_day=today, coffee_next=db.iso(now + timedelta(hours=COFFEE_GAP)))
+        elif S["coffee_next"] and S["coffee_next"] <= (db.iso(now) or ""):
+            st.session_state.coffee = "later"
+            save(coffee_next="")
     if "coffee" in st.session_state:
         coffee_note()
 
@@ -2019,6 +2166,7 @@ def sidebar() -> None:
 
 HOME_PAGE = "https://github.com/joneze84/CompScout"
 COFFEE_PAGE = "https://buymeacoffee.com/compscout"
+COFFEE_GAP = 4  # hours between the day's first reminder and its second
 THANKS = {"6fb0003377f6b334f0896e82b0dfc0b7f352ce6724e22ce8e4869ea43cc58d25"}  # fingerprints of the thank-you codes; add another here to give out a new one
 S: dict[str, Any] = db.get_settings()
 monitor()
@@ -2033,6 +2181,7 @@ PAGES = {
     "analytics": st.Page(page_analytics, title="Analytics", icon=":material/insights:", url_path="analytics"),
     "manage": st.Page(page_manage, title="Manage sites", icon=":material/travel_explore:", url_path="manage"),
     "settings": st.Page(page_settings, title="Settings", icon=":material/settings:", url_path="settings"),
+    "help": st.Page(page_help, title="Help", icon=":material/help:", url_path="help"),
 }
 page = st.navigation(list(PAGES.values()), position="top")
 sidebar()
