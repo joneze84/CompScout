@@ -1,0 +1,11 @@
+# Your own data and settings never belong in the shared copy
+data_folder.txt
+*.db
+*.db-*
+*.log
+error_logs/
+backups/
+__pycache__/
+*.pyc
+venv/
+.venv/
