@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-VERSION = 4  # raise this when the rules change, and saved competitions are sorted again
+VERSION = 5  # raise this when the rules change, and saved competitions are sorted again
 VEHICLE = re.compile(
     r"\b(audi|bmw|mercedes|merc|amg|porsche|ferrari|lamborghini|mclaren (?!cap|lanyard|tee|hat)|bentley|aston martin|jaguar|land ?rover|range ?rover|"
     r"defender|vw|volkswagen|golf (?:r\b|gti|mk)|tiguan|transporter|ford (?!.{0,20}(?:cap|tee))|fiesta|focus (?:rs|st)|mustang|ranger|raptor|transit|toyota|"
@@ -44,7 +44,7 @@ RULES: list[tuple[str, re.Pattern[str]]] = [(name, re.compile(rx, re.I)) for nam
      r"whisk(?:e?y|ies)|\bmacallan|\bardbeg|\bdalmore|kilchoman|\bbushmills|\btamdhu|\bhakushu|yoichi|single malt|\bcognac|\bbrandy\b|\brum\b|\bgin\b|"
      r"\bvodka|\btequila|champagne|\bwine\b|prosecco|\bbeer|guinness|perfectdraft|\barran\b|drinks hamper|\bstar hill farm"),
     ("Vans & campers",
-     r"\bvans?\b(?! gogh)|campervan|\bcamper\b|motorhome|roller team|\bcaravan|\btransit\b|transporter\b|\bsprinter\b|\bvivaro|\bscania|\blorry|\btruck\b(?!.{0,12}\brc)|"
+     r"\bvans?\b(?! (?:gogh|den?|der|dash|dijk|damme|persie|halen|old skool|trainers))|campervan|\bcamper\b|motorhome|roller team|\bcaravan|\btransit\b|transporter\b|\bsprinter\b|\bvivaro|\bscania|\blorry|\btruck\b(?!.{0,12}\brc)|"
      r"horsebox|\btrailer\b"),
     ("Motorbikes & e-bikes",
      r"motor ?bike|motorcycle|\bducati|\baprilia|kawasaki|\byamaha (?!guitar)|\bktm\b|\btriumph\b|harley|vtr1000|\bcbr|sx-?125|sur-?ron|talaria|quad bike|"

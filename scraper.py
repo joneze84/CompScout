@@ -1258,6 +1258,8 @@ class SiteScanner:
         extra = match_embedded(card["url"], self.json_objects)
         if extra and len(clean_title(extra["title"])) >= 8:
             title = clean_title(extra["title"])
+        if re.fullmatch(r"(?:enter|view|buy|play|see|more|read)(?: (?:draw|now|here|competition|comp|details?|tickets?|info|more|prize))*", title.strip(" !.:"), re.I):
+            return None  # only a button was readable, so there is nothing to say what the prize is
         d = parse_fields(title, card["text"], now, card["attrs"], slug)
         d["category"] = categorise(title, self.site.get("default_category", "Other"))
         stated = re.search(r"\bodds: ?1 in ([\d.]+)", card["text"], re.I)

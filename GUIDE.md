@@ -47,6 +47,7 @@ CompScout reads the live figures from over 100 UK prize competition sites, works
 ## How do I…
 
 - **Get a warning before a draw closes?** Turn on **Watch closely** on the comp. CompScout checks it every few minutes in its last hour and sounds an alert. The app needs to be open, or have **Keep checking after I close it** turned on in Settings.
+- **Search for something?** Type it in the **Search** box on Deals. It looks through every live comp, whatever filters you have on. You can type two things together, such as "caravan and golf".
 - **Find comps that suit me?** On **Deals**, press **Help me choose**. Say what you'd like to win, how much you'd spend and how soon, and it shows the best matches. **Back to all deals** puts the page back as it was.
 - **Know when a prize I want comes up?** Search for it in **Find a prize** and press **Save and alert me**.
 - **Enter the free ones quickly?** On **Deals**, press **Enter the free ones**. It takes you through them one at a time. You still enter each one yourself on its site.

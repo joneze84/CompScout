@@ -913,7 +913,7 @@ VIEWS = ["Worth a look", "Everything", "Instant wins", "Cheaper by post", "Watch
 
 
 def every_category() -> None:
-    st.session_state.fc = []
+    st.session_state[box("fc")] = []
     save(f_categories=[])
 
 
@@ -928,8 +928,7 @@ WISHES = {  # the choices in Help me choose, and the categories each stands for
 }
 SOON = {"In 24 hours": 24, "In 3 days": 72, "In a week": 168, "Any time": 2000}
 MATTERS = ["Best chance of winning", "Best value for money", "Biggest prize"]
-FILTERS = {"per_comp": "pc", "f_categories": "fc", "f_sites": "fs", "f_max_price": "fp", "f_max_odds": "fo", "f_max_hours": "fh", "f_min_prize": "fm",
-           "f_cash_only": "fx", "f_instant": "fi"}  # each saved filter and the box that shows it
+FILTERS = ["per_comp", "f_categories", "f_sites", "f_max_price", "f_max_odds", "f_max_hours", "f_min_prize", "f_cash_only", "f_instant"]  # the ones it sets
 
 
 def matches(live: list[dict[str, Any]], kinds: list[str], words: str, spend: float, hours: int, floor: float, aim: str) -> list[dict[str, Any]]:
@@ -952,12 +951,17 @@ def matches(live: list[dict[str, Any]], kinds: list[str], words: str, spend: flo
     return sorted(out, key=order, reverse=True)
 
 
+def box(name: str) -> str:
+    """The key of a filter on the Deals page. It changes when the filters are set in one go, so each box starts again from the saved value."""
+    again = st.session_state.get("helps", 0)
+    return f"{name}-{again}" if again else name
+
+
 def set_filters(values: dict[str, Any], words: str, view: str) -> None:
     save(**values)
-    for name, value in values.items():
-        if name in FILTERS:
-            st.session_state[FILTERS[name]] = value
-    st.session_state.fw, st.session_state.view = words, view
+    st.session_state.helps = st.session_state.get("helps", 0) + 1
+    st.session_state[box("fw")], st.session_state[box("view")] = words, view
+    st.session_state.help_words = words if S["helped"] else None
 
 
 def show_matches(kinds: list[str], words: str, spend: float, hours: int, floor: float) -> None:
@@ -988,8 +992,20 @@ def helper() -> None:
     kinds = [c for w in wanted for c in WISHES[w]]
     found = matches(draws(), kinds, words, spend, hours, floor, aim)
     st.divider()
+    fixed = finder.spelling(words, draws()) if words.strip() else None
+    if fixed:
+        st.caption(f"No exact match for “{plain(words.strip())}”, so this looks for “{plain(fixed)}”.")
     if not found:
-        st.info("Nothing fits all of that. Try a longer time, a smaller prize or a different type.", icon=":material/search_off:")
+        small = f"None are listed as worth {opt.money(floor)} or more, so these are smaller or the site gives no value."
+        for note, h, f, k in (("None draw that soon, so these are further off.", 2000, floor, kinds), (small, hours, 0.0, kinds),
+                              ("None fit that time and prize, so these are the closest.", 2000, 0.0, kinds), ("None of that type have that name, so these match the name.", 2000, 0.0, [])):
+            if (h, f, k) != (hours, floor, kinds) and (found := matches(draws(), k, words, spend, h, f, aim)):
+                hours, floor, kinds = h, f, k
+                st.info(note, icon=":material/info:")
+                break
+    if not found:
+        st.info("Nothing fits, even with a longer time and smaller prizes. " + ("Try a higher spend, or a different type or name." if spend else "Try a different type or name, or a spend above 0."),
+                icon=":material/search_off:")
         return
     best: list[dict[str, Any]] = []
     for r in found:  # no more than two from one site, so there is a spread
@@ -1033,7 +1049,7 @@ def page_deals() -> None:
         st.warning("You have reached your monthly limit, so ticket counts for paid draws show nothing until next month.", icon=":material/block:")
     if S["helped"]:
         note, undo = st.columns([4, 1.3], vertical_alignment="center")
-        note.info("These are your matches from Help me choose. You can change the filters below.", icon=":material/explore:")
+        note.info("Your filters are set to your answers from Help me choose.", icon=":material/explore:")
         undo.button("Back to all deals", key="help-undo", width="stretch", icon=":material/undo:", on_click=clear_matches)
     else:
         hot_deals(live, good)
@@ -1043,7 +1059,7 @@ def page_deals() -> None:
 def hot_deals(live: list[dict[str, Any]], good: list[dict[str, Any]]) -> None:
     head, limit = st.columns([3, 1.2], vertical_alignment="bottom")
     head.subheader("Hot deals")
-    limit.number_input("Spend on each competition, up to (£)", 0.0, 1000.0, float(S["per_comp"]), step=1.0, key="pc", on_change=remember, args=("per_comp", "pc"),
+    limit.number_input("Spend on each competition, up to (£)", 0.0, 1000.0, float(S["per_comp"]), step=1.0, key=box("pc"), on_change=remember, args=("per_comp", box("pc")),
                        help=f"Every card shows how many tickets this buys. It is separate from your monthly limit of {opt.money(S['monthly_cap'])}, which covers everything together.")
     if good:
         st.html('<div class="cs-key"><span><i class="k-good"></i>Green glow: good value on the figures now, or free to enter</span>'
@@ -1071,9 +1087,35 @@ def hot_deals(live: list[dict[str, Any]], good: list[dict[str, Any]]) -> None:
             st.switch_page(PAGES["sites"])
 
 
+def filters(live: list[dict[str, Any]]) -> str:
+    """The category buttons, the other filters and which list to show."""
+    count: dict[str, int] = {}
+    for d in live:
+        if not (S["hide_free"] and is_free(d)):
+            count[d["category"]] = count.get(d["category"], 0) + 1
+    shown = [c for c in CATEGORIES if count.get(c) or c in S["f_categories"]]
+    with st.container(key="cats"):
+        st.pills("Category", shown, selection_mode="multi", default=[c for c in S["f_categories"] if c in shown], key=box("fc"),
+                 format_func=lambda c: f"{ICONS[c]} {c} {count.get(c, 0)}", on_change=remember, args=("f_categories", box("fc")))
+        if S["f_categories"]:
+            left, right = st.columns([3, 1.2], vertical_alignment="center")
+            left.caption(f"Showing only the {len(S['f_categories'])} categor{'ies' if len(S['f_categories']) != 1 else 'y'} you picked.")
+            right.button("Show every category", key="fc-all", width="stretch", icon=":material/select_all:", on_click=every_category)
+    with st.expander("More filters"):
+        a, b, c = st.columns(3)
+        a.number_input("Most per ticket (£)", 0.0, 1000.0, float(S["f_max_price"]), step=0.5, key=box("fp"), on_change=remember, args=("f_max_price", box("fp")))
+        b.number_input("Chance per ticket, at least 1 in…", 1, 10_000_000, int(S["f_max_odds"]), key=box("fo"), on_change=remember, args=("f_max_odds", box("fo")))
+        c.number_input("Closing within (hours)", 1, 2000, int(S["f_max_hours"]), key=box("fh"), on_change=remember, args=("f_max_hours", box("fh")))
+        a.number_input("Prize worth at least (£)", 0.0, 1_000_000.0, float(S["f_min_prize"]), step=50.0, key=box("fm"), on_change=remember, args=("f_min_prize", box("fm")))
+        b.toggle("Cash alternative only", bool(S["f_cash_only"]), key=box("fx"), on_change=remember, args=("f_cash_only", box("fx")))
+        b.toggle("Must have instant wins as well", bool(S["f_instant"]), key=box("fi"), on_change=remember, args=("f_instant", box("fi")))
+        c.toggle("Hide draws I've entered", key="f_hide")
+    return st.segmented_control("Show", VIEWS, default="Worth a look", key=box("view")) or "Everything"
+
+
 def all_deals(live: list[dict[str, Any]]) -> None:
     left, right = st.columns([3, 1.2], vertical_alignment="bottom")
-    left.subheader("Your matches" if S["helped"] else "All competitions")
+    heading = left.empty()
     waiting = free_queue(live)
     if waiting and right.button(f"Enter the {len(waiting)} free ones" if len(waiting) > 1 else "Enter the free one", key="free-go", width="stretch", icon=":material/bolt:",
                                                         help="Takes you through the free online entries one at a time."):
@@ -1081,35 +1123,29 @@ def all_deals(live: list[dict[str, Any]]) -> None:
         free_run()
     names = {s["id"]: s["name"] for s in sorted(db.load_sites(), key=lambda s: s["name"].lower()) if s["enabled"]}
     find, site, free = st.columns([1.5, 1.7, 1], vertical_alignment="bottom")
-    words = find.text_input("Search", key="fw", placeholder="Prize or site name", icon=":material/search:")
-    site.multiselect("Sites", list(names), default=[i for i in S["f_sites"] if i in names], format_func=names.get, placeholder="All sites", key="fs",
-                     on_change=remember, args=("f_sites", "fs"))
+    words = find.text_input("Search", key=box("fw"), placeholder="Prize or site name", icon=":material/search:")
+    site.multiselect("Sites", list(names), default=[i for i in S["f_sites"] if i in names], format_func=names.get, placeholder="All sites", key=box("fs"),
+                     on_change=remember, args=("f_sites", box("fs")))
     free.toggle("Hide free entries", bool(S["hide_free"]), key="hf", on_change=remember, args=("hide_free", "hf"))
-    count: dict[str, int] = {}
-    for d in live:
-        if not (S["hide_free"] and is_free(d)):
-            count[d["category"]] = count.get(d["category"], 0) + 1
-    shown = [c for c in CATEGORIES if count.get(c) or c in S["f_categories"]]
-    with st.container(key="cats"):
-        st.pills("Category", shown, selection_mode="multi", default=[c for c in S["f_categories"] if c in shown], key="fc",
-                 format_func=lambda c: f"{ICONS[c]} {c} {count.get(c, 0)}", on_change=remember, args=("f_categories", "fc"))
-        if S["f_categories"]:
-            left, right = st.columns([3, 1.2], vertical_alignment="center")
-            left.caption(f"Showing only the {len(S['f_categories'])} categor{'ies' if len(S['f_categories']) != 1 else 'y'} you picked.")
-            right.button("Show every category", key="fc-all", width="stretch", icon=":material/select_all:", on_click=every_category)
-    with st.expander("More filters"):
-        a, b, c = st.columns(3)
-        a.number_input("Most per ticket (£)", 0.0, 1000.0, float(S["f_max_price"]), step=0.5, key="fp", on_change=remember, args=("f_max_price", "fp"))
-        b.number_input("Chance per ticket, at least 1 in…", 1, 10_000_000, int(S["f_max_odds"]), key="fo", on_change=remember, args=("f_max_odds", "fo"))
-        c.number_input("Closing within (hours)", 1, 2000, int(S["f_max_hours"]), key="fh", on_change=remember, args=("f_max_hours", "fh"))
-        a.number_input("Prize worth at least (£)", 0.0, 1_000_000.0, float(S["f_min_prize"]), step=50.0, key="fm", on_change=remember, args=("f_min_prize", "fm"))
-        b.toggle("Cash alternative only", bool(S["f_cash_only"]), key="fx", on_change=remember, args=("f_cash_only", "fx"))
-        b.toggle("Must have instant wins as well", bool(S["f_instant"]), key="fi", on_change=remember, args=("f_instant", "fi"))
-        c.toggle("Hide draws I've entered", key="f_hide")
-    view = st.segmented_control("Show", VIEWS, default="Worth a look", key="view") or "Everything"
-    matched = {d["draw_key"] for d, _ in finder.find(words, live)} | {d["draw_key"] for d in live if words.lower().strip() in d["site"].lower()} if words.strip() else None
+    searching, matched = bool(words.strip()), None
+    if searching:
+        named = {d["draw_key"] for d in live if words.lower().strip() in d["site"].lower()}
+        hits, fixed = finder.look(words, live)
+        if named and fixed:  # it is a site's name, so nothing needed correcting
+            hits, fixed = [], None
+        matched = named | {d["draw_key"] for d, _ in hits}
+        note, keep_to = st.columns([3.2, 1], vertical_alignment="center")
+        answers = bool(S["helped"]) and words == st.session_state.get("help_words")  # still the search Help me choose made
+        within = keep_to.toggle("Use my filters too", answers, key=box(f"fk-{answers}"))
+        note.caption((f"No exact match, so these are the results for “{plain(fixed)}”. " if fixed else "")
+                     + ("Searching inside your filters." if within else "Searching every live competition, so your filters are off."))
+        searching = not within  # a search looks through everything unless asked not to
+    heading.subheader("Search results" if searching else "Your matches" if S["helped"] else "All competitions")
+    view = "Everything" if searching else filters(live)
 
     def keep(d: dict[str, Any]) -> bool:
+        if searching:
+            return d["draw_key"] in matched
         if S["f_categories"] and d["category"] not in S["f_categories"] or S["f_sites"] and d["site_id"] not in S["f_sites"]:
             return False
         if matched is not None and d["draw_key"] not in matched:
@@ -1144,6 +1180,8 @@ def all_deals(live: list[dict[str, Any]]) -> None:
                 "first, hand-write it if they say so, and post in time to arrive before the close.", icon=":material/mail:")
     if items:
         draw_list(items, f"deals-{VIEWS.index(view)}", {"Instant wins": "Best instant cash or real prize"}.get(view))
+    elif searching:
+        st.info("No live competition matches that at the moment. Save it on the Find a prize page to get an alert when one appears.", icon=":material/search_off:")
     else:
         st.info("Nothing matches. Try “Everything”, or loosen the filters.", icon=":material/filter_alt_off:")
 
@@ -1267,7 +1305,7 @@ def page_finder() -> None:
     found = [(d, how) for d, how in finder.find(words, live) if not (top and (d["price"] or 0) > top) and not (S["hide_free"] and is_free(d))]
     fixed = finder.spelling(words, live)
     if fixed:
-        st.caption(f"Nothing matched exactly, so these are the results for “{plain(fixed)}”.")
+        st.caption(f"No exact match, so these are the results for “{plain(fixed)}”.")
     main = [d for d, how in found if not how and d["verdict"]["label"] != "Sold out"]
     bonus = [(d, how) for d, how in found if how]
     known = any(s["words"].lower() == words.lower() for s in saved_searches)

@@ -820,7 +820,7 @@ def raise_alerts(settings: dict[str, Any]) -> int:
     for d in gems(evaluated, settings)[:5]:
         count += db.add_alert("gem", f"{d['title']} — {callout(d, now)}", d["draw_key"], f"gem:{d['draw_key']}")
     for search in db.searches():
-        for d, how in finder.find(search["words"], evaluated):
+        for d, how in finder.find(search["words"], evaluated, near=False):
             if how or not d["price"] and settings["hide_free"] or search["max_price"] and (d["price"] or 0) > search["max_price"]:
                 continue
             if db.add_search_hit(search["id"], d["draw_key"]) and search["alert"]:
