@@ -4,11 +4,16 @@
 <p align="center">
 <a href="https://github.com/joneze84/CompScout/releases/latest/download/CompScout.zip"><b>⬇️ Download CompScout</b></a> &nbsp;·&nbsp;
 <a href="#installing-it">How to install</a> &nbsp;·&nbsp;
+<a href="GUIDE.md">How to use it</a> &nbsp;·&nbsp;
 <a href="#is-it-safe">Is it safe?</a> &nbsp;·&nbsp;
 <a href="https://buymeacoffee.com/compscout">☕ Buy me a coffee</a>
 </p>
 
 > **Fully independent.** CompScout is not advertising. No competition site pays for it, sponsors it or has any say in what it shows, and none of its links earn anything. It isn't connected to or endorsed by any site it lists.
+>
+> **Safe to try.** All the code is public on this page. There's no sign-up, it never asks for a password, and nothing you enter is sent to me. VirusTotal ran the download past 62 virus checkers and [none of them flagged it](https://www.virustotal.com/gui/file/c7254399c33cc0eeb61d3db4656d59c2cf7274a60c3f725ccd983e53eb938698).
+>
+> **The goal.** I'd love to put CompScout online, so it works on your phone with nothing to install. Every [coffee](https://buymeacoffee.com/compscout) goes towards the hosting.
 
 ![The Deals page, with the competitions that come out best on the figures](screenshots/deals.jpg)
 
@@ -17,6 +22,7 @@
 Most competition sites show you a big prize and a small ticket price. They don't make it easy to see which comps actually give you a decent chance. CompScout reads the live figures from over 100 UK sites, does the maths and puts the best ones in front of you.
 
 - 🔥 **Hot deals.** The comps with standout odds right now, glowing so you can't miss them, with the reasons in plain English.
+- 🙋 **Help me choose.** Say what you'd like to win, how much you'd spend and how soon. It shows the comps that fit best, and how many tickets your money buys in each.
 - 💷 **Budget planner.** Say you have £20 to spend. It spreads it across the comps that give you the best chance, tells you how many tickets to buy in each, and works out your overall chance of winning something.
 - 🎯 **Real odds.** For example, "10 tickets at £1: 1 in 85 for the main prize, 1 in 12 for an instant win", based on the tickets sold so far.
 - 🔍 **Find a prize.** Want an iPhone, a camper van or a set of golf clubs? Search every site at once and see who has it, at what price and at what odds. Save a search and it tells you when a new one appears.
@@ -29,11 +35,13 @@ Most competition sites show you a big prize and a small ticket price. They don't
 
 **Only sites that say their draws go ahead however many tickets sell.** Sites that can extend the closing date, cancel or shrink the prize because of slow sales are left out. You can read each site's promise inside the app.
 
-| Spread a budget | Find a prize |
+| Help me choose | Spread a budget |
 |---|---|
-| ![The Budget page with a suggested mix of tickets](screenshots/budget.jpg) | ![Searching for a prize across every site](screenshots/find.jpg) |
-| **Every site** | **Analytics** |
-| ![One site's current competitions](screenshots/sites.jpg) | ![Charts comparing odds and prices](screenshots/analytics.jpg) |
+| ![A few questions, then the competitions that fit best](screenshots/choose.jpg) | ![The Budget page with a suggested mix of tickets](screenshots/budget.jpg) |
+| **Find a prize** | **Every site** |
+| ![Searching for a prize across every site](screenshots/find.jpg) | ![One site's current competitions](screenshots/sites.jpg) |
+
+![The Analytics page, with charts comparing odds and prices](screenshots/analytics.jpg)
 
 ## Installing it
 
@@ -45,7 +53,7 @@ You need **Windows 10 or 11** and about **2 GB of free space**. The first setup 
 4. **If it asks to install Python, press Y.** Python is the free language CompScout is written in. If you already have it, you won't be asked.
 5. **Wait for it to open.** From then on, use the **CompScout** icon on your desktop.
 
-The first check of every site takes around ten minutes, and competitions appear as each one is read.
+The first check of every site takes around ten minutes, and competitions appear as each one is read. **[How to use CompScout](GUIDE.md)** walks you through it from there, and the same guide is on the **Help** page in the app.
 
 **"Windows protected your PC"?** You may see this blue box the first time, because CompScout is a free project without a paid publisher certificate. If you're happy to go ahead, click **More info**, then **Run anyway**. If you'd rather not, that's completely fine.
 
@@ -72,7 +80,7 @@ You should ask that about anything you download, so here's exactly what it does.
 - ask for any account, password or card details
 - log in to competition sites, buy tickets or enter anything for you
 - send your entries, spending or searches to me or anyone else. There is no CompScout server, and I can't see who uses it or how
-- show adverts or track you. The only thing that pops up is a coffee reminder from me, about once a fortnight and when you log a win. One click closes it, and the thank-you code supporters get turns it off
+- show adverts or track you. The only thing that pops up is a coffee reminder from me: when you open the app each day, once more later that day, and when you log a win. One click closes it, and the thank-you code supporters get turns it off
 
 **It does:**
 - run entirely on your own PC, and only your PC can open it
@@ -82,7 +90,7 @@ You should ask that about anything you download, so here's exactly what it does.
 - use a web search and public lists when you press the button to look for new sites
 - download Python (if you need it), a handful of well-known free packages and that hidden browser from their official sources during setup
 
-**About virus checkers:** a hidden browser visiting lots of sites is unusual, so a security program may occasionally block an address or ask about it. CompScout works fine if you leave that address blocked, so you never need to allow one.
+**About virus checkers:** the version 1.1 download was scanned on VirusTotal on 28 December 2026, and none of its 62 checkers flagged it ([see the result](https://www.virustotal.com/gui/file/c7254399c33cc0eeb61d3db4656d59c2cf7274a60c3f725ccd983e53eb938698)). A hidden browser visiting lots of sites is unusual, so a security program may occasionally block an address or ask about it. CompScout works fine if you leave that address blocked, so you never need to allow one.
 
 **You don't have to take my word for it.** Every line of the code is on this page, in plain text. If you know someone technical, ask them to have a look.
 
