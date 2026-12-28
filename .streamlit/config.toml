@@ -1,0 +1,33 @@
+# Only this computer can open the dashboard, and no usage data is sent anywhere.
+[server]
+address = "localhost"
+port = 8765
+headless = false
+showEmailPrompt = false
+fileWatcherType = "none"
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+serverAddress = "localhost"
+
+[logger]
+hideWelcomeMessage = true
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "type"
+
+[theme.light]
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f6f7"
+textColor = "#191919"
+borderColor = "#e3e3e3"
+
+[theme.dark]
+primaryColor = "#338ced"
+backgroundColor = "#191919"
+secondaryBackgroundColor = "#222222"
+textColor = "#efefef"
+borderColor = "#383838"
