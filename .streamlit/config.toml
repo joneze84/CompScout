@@ -7,6 +7,10 @@ showEmailPrompt = false
 fileWatcherType = "none"
 runOnSave = false
 
+[global]
+# Help me choose sets the filters on the Deals page, which start from saved values
+disableWidgetStateDuplicationWarning = true
+
 [browser]
 gatherUsageStats = false
 serverAddress = "localhost"
