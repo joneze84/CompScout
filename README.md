@@ -11,7 +11,7 @@
 
 > **Fully independent.** CompScout is not advertising. No competition site pays for it, sponsors it or has any say in what it shows, and none of its links earn anything. It isn't connected to or endorsed by any site it lists.
 >
-> **Safe to try.** All the code is public on this page. There's no sign-up, it never asks for a password, and nothing you enter is sent to me. VirusTotal ran the download past 65 virus checkers and [none of them flagged it](https://www.virustotal.com/gui/file/76b83d97ff36c6a8c48da54c926b461c6371ea9a3968cd460cb1985768f72df0).
+> **Safe to try.** All the code is public on this page. There's no sign-up, it never asks for a password, and nothing you enter is sent to me. VirusTotal ran the download past 66 virus checkers and [none of them flagged it](https://www.virustotal.com/gui/file/c2825eb65be0bad3713942e8bee5ad53edfa1d36cd336e47cb77c2746da84af4).
 >
 > **The goal.** I'd love to put CompScout online, so it works on your phone with nothing to install. Every [coffee](https://buymeacoffee.com/compscout) goes towards the hosting.
 
@@ -99,7 +99,7 @@ You should ask that about anything you download, so here's exactly what it does.
 - use a web search and public lists when you press the button to look for new sites
 - download Python (if you need it), a handful of well-known free packages and that hidden browser from their official sources during setup
 
-**About virus checkers:** the version 1.2 download was scanned on VirusTotal on 28 December 2026, and none of its 65 checkers flagged it ([see the result](https://www.virustotal.com/gui/file/76b83d97ff36c6a8c48da54c926b461c6371ea9a3968cd460cb1985768f72df0)). A hidden browser visiting lots of sites is unusual, so a security program may occasionally block an address or ask about it. CompScout works fine if you leave that address blocked, so you never need to allow one.
+**About virus checkers:** the version 1.2.1 download was scanned on VirusTotal on 28 December 2026, and none of its 66 checkers flagged it ([see the result](https://www.virustotal.com/gui/file/c2825eb65be0bad3713942e8bee5ad53edfa1d36cd336e47cb77c2746da84af4)). A hidden browser visiting lots of sites is unusual, so a security program may occasionally block an address or ask about it. CompScout works fine if you leave that address blocked, so you never need to allow one.
 
 **You don't have to take my word for it.** Every line of the code is on this page, in plain text. If you know someone technical, ask them to have a look.
 
