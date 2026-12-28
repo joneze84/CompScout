@@ -548,7 +548,7 @@ def parse_cash_alt(text: str, title: str = "") -> float | None:
     return None
 
 
-READER = 3  # raise this when pages should all be read again
+READER = 4  # raise this when pages should all be read again
 INSTANT_LIKE = re.compile(
     r"instant|\bspin|wheel|scratch|fortune|pong|pinball|pirate|plinko|\bdrop\b|\bslots?\b|\bgame\b|odds: ?1 in|"
     r"clear-?out|every ticket wins|jackpot|mystery box|treasure|\biw\d+", re.I)
@@ -663,12 +663,27 @@ def parse_bundles(text: str, price: float | None) -> list[dict[str, float]]:
     return out[:12]
 
 
+WHO = r"(?:person|people|user|player|customer|household|entrant|participant|account|member)\b"
+THINGS = r"(?:paid\s+|online\s+)?(?:tickets?|entries|entry)"
+LIMITS = [re.compile(rx, re.I | re.M) for rx in (
+    r"max(?:imum)?(?:\s+of)?\s*:?\s*" + NUM + r"\s*(?:\([\d.]+\s?%\))?\s*(?:" + THINGS + r")?\s*(?:(?:may|can) be \w+|(?:are )?allowed)?\s*(?:per|/|for each)\s*" + WHO,
+    r"max(?:imum)?\s*" + THINGS + r"\s*:?\s*" + NUM + r"\s*(?:per|/)\s*" + WHO,
+    NUM + r"[ ]*max(?:imum)?\s*" + THINGS + r"\s*(?:per|/)\s*" + WHO + r"(?!\s*:?\s*\d)",
+    r"limit(?:ed)?(?:\s+(?:to|of|is))?\s*:?\s*" + NUM + r"\s*(?:" + THINGS + r")?\s*(?:per|/|for each)\s*" + WHO,
+    r"(?:user|person|player|customer|entrant)\s+(?:ticket|entry)\s+limit\s*:?\s*" + NUM,
+    r"(?<![£\d.,])\b" + NUM + r"\s*" + THINGS + r"\s*(?:per|/|for each)\s*" + WHO,
+    r"(?:tickets?|entries|max(?:imum)?)\s*per\s*" + WHO + r"\s*(?:is|:|-)?\s*" + NUM,
+    r"^[^\w£$]*" + NUM + r"\s*per\s*" + WHO + r"\W*$",
+)]
+
+
 def parse_max_user(text: str) -> int | None:
-    for rx in (r"max(?:imum)?(?:\s+of)?\s*" + NUM + r"\s*(?:tickets?|entries)?\s*(?:per|/)\s*(?:person|user|customer|household|entrant)",
-               r"(?:tickets?|entries|max(?:imum)?)\s*per\s*(?:user|person|customer|entrant)\s*(?:is|:|-)?\s*" + NUM):
-        m = re.search(rx, text, re.I)
-        if m:
-            return to_int(m[1])
+    """The most tickets one person may hold. Limits on postal entries are a different thing, so they are passed over."""
+    for rx in LIMITS:
+        for m in rx.finditer(text):
+            near = text[max(0, m.start() - 70):m.end() + 40]
+            if to_int(m[1]) and not re.search(r"post(?:al|card|age)|envelope|per day|per order", near, re.I):
+                return to_int(m[1])
     return None
 
 
@@ -1110,7 +1125,8 @@ TITLE_NOISE = re.compile(
 
 CLOSED_NOW = re.compile(
     r"(?m)^\W*(?i:this (?:competition|draw|raffle|comp|giveaway) (?:has|is) (?:now )?(?:been )?(?:closed|ended|finished|over)\b"
-    r"|(?:competition|draw) (?:is )?(?:now )?closed\W*$|(?:please be patient\W+)?we(?:'re|’re| are) picking (?:the |a |our )?winners?\b)")
+    r"|(?:please be patient\W+)?we(?:'re|’re| are) picking (?:the |a |our )?winners?\b)")
+MAYBE_CLOSED = re.compile(r"(?im)^\W*(?:competition|draw) (?:is )?(?:now )?closed\W*$")  # can be a banner about another draw
 
 
 def pick_title(slug: str, card: dict[str, Any], thin: bool, site_name: str = "") -> str:
@@ -1339,8 +1355,9 @@ class SiteScanner:
         add_instants(d, self.site["name"], info["text"], html)
         d["category"] = categorise(title, self.site.get("default_category", "Other"), bool(d.get("instants_at")))
         d["detail_at"], d["from_detail"] = db.iso(db.utcnow()), True
-        if CLOSED_NOW.search(body[:4000]):  # some sites leave finished competitions on their list without a date
-            d["end_at"], d["end_precision"] = db.iso(db.utcnow() - timedelta(minutes=1)), "exact"
+        later = db.parse_iso(d.get("end_at"))
+        # Some sites leave a competition on their list after its entries have closed.
+        d["shut"] = bool(CLOSED_NOW.search(body[:4000]) or (MAYBE_CLOSED.search(body[:4000]) and not (later and later > db.utcnow())))
 
 
 def hidden_words(html: str) -> str:
@@ -1436,9 +1453,10 @@ def write_diagnostic(scanner: SiteScanner, problem: str, draws: list[dict[str, A
 
 
 def store(site: dict[str, Any], draws: list[dict[str, Any]]) -> None:
+    mine = db.watch_keys() | {e["draw_key"] for e in db.ledger() if e["outcome"] == "pending"}
     for d in draws:
         res = db.upsert_draw(d)
-        if res["moved"]:
+        if res["moved"] and d["draw_key"] in mine:  # the rest are listed under Manage sites, without an alert
             old, new = (db.parse_iso(x).astimezone(UK).strftime("%a %d %b %H:%M") for x in res["moved"])
             db.add_alert("extension", f"{site['name']} moved a draw date later: {d['title']} ({old} → {new})",
                          d["draw_key"], f"ext:{d['draw_key']}:{res['moved'][1]}")

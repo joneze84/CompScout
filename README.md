@@ -24,7 +24,9 @@ Most competition sites show you a big prize and a small ticket price. They don't
 - 🔥 **Hot deals.** The comps with standout odds right now, glowing so you can't miss them, with the reasons in plain English.
 - 🙋 **Help me choose.** Say what you'd like to win, how much you'd spend and how soon. It shows the comps that fit best, and how many tickets your money buys in each.
 - 💷 **Budget planner.** Say you have £20 to spend. It spreads it across the comps that give you the best chance, tells you how many tickets to buy in each, and works out your overall chance of winning something.
-- 🎯 **Real odds.** For example, "10 tickets at £1: 1 in 85 for the main prize, 1 in 12 for an instant win", based on the tickets sold so far.
+- 🎯 **Real odds.** For example, "10 tickets at £1: 1 in 85 (1.2%) for the main prize, 1 in 12 (8.3%) for an instant win". It shows the odds on the tickets sold so far, and the likely odds by the close.
+- 👥 **Who else is in?** On sites that show their entry list, press one button to see who has the most tickets, how many people are in and where you come.
+- 🏆 **Did I win?** Mark a comp as entered and CompScout looks up the result after the draw. It shows who won and, where the site's list allows, how many tickets they had. Add your name or ticket numbers and it alerts you if the winner looks like you.
 - 🔍 **Find a prize.** Want an iPhone, a camper van or a set of golf clubs? Search every site at once and see who has it, at what price and at what odds. Save a search and it tells you when a new one appears.
 - ⏰ **Last-minute bargains.** Some draws close half empty. Watch one and CompScout checks it every few minutes in its last hour, then sounds an alert before it closes.
 - 🎁 **Free entries.** Every free comp in one list, taken one after another so it only needs a few clicks each. You still enter each one yourself.
@@ -40,6 +42,10 @@ Most competition sites show you a big prize and a small ticket price. They don't
 | ![A few questions, then the competitions that fit best](screenshots/choose.jpg) | ![The Budget page with a suggested mix of tickets](screenshots/budget.jpg) |
 | **Find a prize** | **Every site** |
 | ![Searching for a prize across every site](screenshots/find.jpg) | ![One site's current competitions](screenshots/sites.jpg) |
+
+![Who else is in: everyone in one draw, with you at the top](screenshots/who.jpg)
+
+*Who else is in? The names in this picture are made up.*
 
 ![The Analytics page, with charts comparing odds and prices](screenshots/analytics.jpg)
 
@@ -84,8 +90,10 @@ You should ask that about anything you download, so here's exactly what it does.
 
 **It does:**
 - run entirely on your own PC, and only your PC can open it
-- keep your entries and settings in a folder called `.compscout` in your user folder. You can move it in Settings. A daily backup is saved inside the CompScout folder
+- keep your entries and settings, including the name you use on each site if you choose to give it, in a folder called `.compscout` in your user folder. You can move it in Settings. A daily backup is saved inside the CompScout folder
 - read public competition pages using its own hidden copy of the Chrome browser (Google's version for testing), much as you would by visiting them. It goes slowly, follows each site's published rules for automated visitors, and never tries to get round a site's bot checks
+- read a competition's public entry list when you ask it to, and shortly before the draw for ones you've entered. It keeps the names of the 20 biggest entrants, only on your PC, and deletes them once the draw is over
+- look up the results of competitions you've marked as entered, on the sites' own pages
 - show competition pictures straight from the sites, so they see an ordinary visit from your internet connection
 - use a web search and public lists when you press the button to look for new sites
 - download Python (if you need it), a handful of well-known free packages and that hidden browser from their official sources during setup

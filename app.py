@@ -28,11 +28,13 @@ import streamlit as st
 
 import database as db
 import discovery
+import entrants
 import entry_lists
 import finder
 import launch
 import optimizer as opt
 import scraper
+import winners
 from categories import CATEGORIES, ICONS
 from scraper import UK
 
@@ -136,6 +138,11 @@ class Monitor:
             seen = db.parse_iso(last["finished"]) if last else None
             if closing and (not seen or now - seen >= timedelta(minutes=s["sniper_minutes"])):
                 self.launch("sniper", "scraper.py", "--draws", ",".join(d["draw_key"] for d in closing[:12]))
+        if db.results_due() and not self.busy("results"):
+            self.launch("results", "winners.py")
+        soon = [d for d in db.lists_due() if any(x["id"] == d["site_id"] and x.get("entry_list") for x in db.load_sites())]
+        if soon and not self.busy("entrants"):
+            self.launch("entrants", "entrants.py", "--list", soon[0]["draw_key"])
         if db.last_job("scan"):
             self._daily("lists", timedelta(hours=20), "entry_lists.py", "--max", "10")
             checked = min((x["verified"] for x in db.load_sites() if x["enabled"]), default="")
@@ -195,6 +202,7 @@ def load_draws(sig: str, settings_json: str, edits: int) -> list[dict[str, Any]]
     out = opt.evaluate(db.active_draws(enabled), settings)
     for d in out:
         d["site"] = names[d["site_id"]]["name"]
+        d["has_list"] = names[d["site_id"]].get("entry_list") is not False and not names[d["site_id"]].get("list_only")
     return out
 
 
@@ -345,7 +353,17 @@ def style() -> None:
     .cs-nums {{display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr)); gap:.35rem .9rem; margin-top:.55rem}}
     @media (min-width:1200px) {{.cs-nums {{grid-template-columns:repeat(5,minmax(min-content,1fr))}} .cs-nums b {{white-space:nowrap}}}}
     .cs-nums div {{font-size:.8rem; color:{c['soft']}}}
+    .cs-nums small, .cs-big small {{font-weight:450; font-size:.78em; color:{c['soft']}; white-space:nowrap}}
     .cs-nums b {{display:block; font-size:1rem; font-weight:620; color:{c['text']}; font-variant-numeric:tabular-nums}}
+    .cs-crowd {{margin:.2rem 0 .3rem}}
+    .cs-who {{display:grid; grid-template-columns:2.6rem minmax(7rem,1.1fr) 2fr 4rem 8.6rem; gap:.7rem; align-items:center; padding:.32rem .5rem; border-radius:7px; font-size:.92rem; font-variant-numeric:tabular-nums}}
+    .cs-who b {{font-weight:560; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}}
+    .cs-who span {{color:{c['soft']}}} .cs-who span:nth-child(4), .cs-who span:nth-child(5) {{text-align:right; color:{c['text']}}}
+    .cs-who i {{height:8px; border-radius:4px; background:linear-gradient({c['gray']},{c['gray']}) left/var(--w) 100% no-repeat}}
+    .cs-head {{font-size:.78rem}} .cs-head b, .cs-who.cs-head span {{color:{c['soft']}; font-weight:400}} .cs-head i {{background:none}}
+    .cs-me {{background:{c['panel']}}} .cs-me b {{font-weight:700}} .cs-me i {{background:linear-gradient({c['blue']},{c['blue']}) left/var(--w) 100% no-repeat}}
+    .cs-result {{font-size:.95rem; margin-top:.4rem}}
+    @media (max-width:640px) {{.cs-who {{grid-template-columns:2.2rem 1fr 3rem 7.6rem}} .cs-who i {{display:none}}}}
     .cs-pick {{border-radius:8px; background:{c['panel']}; padding:.6rem .75rem; font-size:.86rem; color:{c['soft']}}}
     .cs-pick b {{display:block; font-size:1.15rem; color:{c['text']}}}
     .cs-badge {{display:inline-block; font-weight:650; font-size:.8rem; line-height:1.2; padding:.28rem .6rem; border-radius:99px; margin-bottom:.35rem}}
@@ -461,6 +479,8 @@ def info_html(d: dict[str, Any]) -> str:
             text += ". Selling fast"
         out.append(f'<div class="cs-bar"><i style="width:{pct:.1f}%"></i></div><div class="cs-meta">{esc(text)}</div>')
     nums = [("Ticket", "Free" if d["price"] == 0 else opt.money(d["price"]))]
+    if limit(d):
+        nums.append(("Most per person", f"{limit(d):,}"))
     if d["live_prob"]:
         nums += [("Main prize per ticket now", opt.one_in(d["live_prob"])), ("Main prize at the close, estimated", opt.one_in(d["final_prob"]))]
     if inst:
@@ -473,7 +493,7 @@ def info_html(d: dict[str, Any]) -> str:
         nums.append(("Cash alternative", opt.money(d["cash_alt"])))
     if d["ev_ratio"]:
         nums.append(("Return per £1, estimated", opt.money(d["ev_ratio"])))
-    out.append('<div class="cs-nums">' + "".join(f"<div><b>{esc(x)}</b>{esc(k)}</div>" for k, x in nums) + "</div>")
+    out.append('<div class="cs-nums">' + "".join(f"<div><b>{both(x)}</b>{esc(k)}</div>" for k, x in nums) + "</div>")
     line = instant_line(d)
     if line:
         out.append(f'<div class="cs-meta" style="margin-top:.5rem">🎰 {esc(line)}</div>')
@@ -485,11 +505,22 @@ def info_html(d: dict[str, Any]) -> str:
     return "".join(out)
 
 
+def limit(d: dict[str, Any]) -> int | None:
+    """The most tickets one person may buy, when that is fewer than there are."""
+    n = d.get("max_per_user")
+    return n if n and (not d["total"] or n < d["total"]) else None
+
+
 def odds(p: float | None) -> str:
-    """A chance the way people say it: 1 in 1,240, 1 in 2.3, or every ticket."""
+    """A chance the way people say it, with the percentage beside it: 1 in 1,240 (0.081%)."""
     if not p:
         return "none"
-    return "nearly certain" if p > 0.995 else f"{p:.0%}" if p > 0.9 else f"1 in {1 / p:.1f}" if p > 0.1 else opt.one_in(p)
+    return "nearly certain" if p > 0.995 else f"{p:.0%}" if p > 0.9 else opt.one_in(p)
+
+
+def both(text: str) -> str:
+    """Text for the page, with the percentage after a chance in quieter type."""
+    return re.sub(r" \(([\d.]+%)\)", r" <small>\1</small>", esc(text))
 
 
 def pot() -> tuple[float, str]:
@@ -498,7 +529,7 @@ def pot() -> tuple[float, str]:
     return (left, f"With the {opt.money(left)} left this month") if left < S["per_comp"] else (S["per_comp"], f"Spending up to {opt.money(S['per_comp'])} here")
 
 
-def pick_html(d: dict[str, Any]) -> str:
+def pick_html(d: dict[str, Any], cap: bool = False) -> str:
     v = d["verdict"]
     if d["entered"]:
         return f'<div class="cs-pick">You have entered with<b>{d["entered"]:,} ticket{"s" * (d["entered"] != 1)}</b></div>'
@@ -520,7 +551,7 @@ def pick_html(d: dict[str, Any]) -> str:
         if v["tone"] == "early":  # keep some back until the sales are clearer
             head = f"Half of your {opt.money(pot()[0])} for now"
         count += f" for {opt.money(v['cost'])}"
-    return f'<div class="cs-pick pick-{v["tone"]}">{esc(head)}<b>{esc(count)}</b>{esc(odds(v["prob"]))} for the main prize</div>'
+    return f'<div class="cs-pick pick-{v["tone"]}">{esc(head)}<b>{esc(count)}</b>{esc(odds(v["prob"]))} for the main prize{f". Max {limit(d):,} per person" if cap and limit(d) else ""}</div>'
 
 
 @st.fragment
@@ -534,9 +565,12 @@ def draw_card(d: dict[str, Any], where: str) -> None:
             st.html(pick_html(d))
             if st.button("What are my chances?", key=f"c-{key}", width="stretch", type="primary" if d["verdict"]["tone"] in GLOW else "secondary", icon=":material/calculate:"):
                 calculator(d)
+            if d["has_list"] and st.button("Who else is in?", key=f"wh-{key}", width="stretch", icon=":material/groups:",
+                                           help="Reads this competition's own entry list to show who has the most tickets and where you stand."):
+                who_else(d)
             st.link_button("Open competition", d["url"], width="stretch", icon=":material/open_in_new:")
             with st.popover("Add more tickets" if d["entered"] else "I've entered", width="stretch", icon=":material/check:",
-                            key=f"p-{key}-{saves()}"):
+                            key=f"p-{key}-{saves()}", help="Mark it as entered and CompScout looks up the result for you after the draw."):
                 log_form(d, key)
             on = st.toggle("Watch closely", value=d["watched"], key=f"w-{key}",
                            help="Checks this draw every few minutes in its last hour and sounds an alert before it closes.")
@@ -547,12 +581,38 @@ def draw_card(d: dict[str, Any], where: str) -> None:
                 more_detail(d, key)
 
 
+def headline(d: dict[str, Any], now: float | None = None, close: float | None = None) -> tuple[str, str]:
+    """The chance on today's sales, and the note that goes under it. Before anything has sold, the likely one says more."""
+    now, close = now or d["live_prob"], close or d["final_prob"]
+    if not d["sold"]:
+        return odds(close), "That's likely by the close. No tickets have sold yet."
+    pct = d["pct_sold"] or 0
+    return odds(now), f"Based on {'under 1%' if pct < 1 else f'{pct:.0f}%'} of tickets sold so far. Likely nearer {odds(close)} by the close."
+
+
+def for_ten(d: dict[str, Any]) -> tuple[str, str, str]:
+    """What £10 gets you: the chance now, what it costs in words, and what it rests on."""
+    t = opt.spend_on(d)
+    if not t:
+        return "", "", ""
+    cost = opt.money(t["cost"]) + (" (one ticket)" if t["tickets"] == 1 else f" ({t['tickets']:,} tickets)")
+    chance, rests = headline(d, t["now"], t["close"])
+    return chance, cost + (", the most one person can buy" if t["capped"] else ""), rests
+
+
+def ten_text(d: dict[str, Any]) -> str:
+    """The chance about £10 buys, saying what it costs when one ticket is dearer than that."""
+    t = opt.spend_on(d)
+    return for_ten(d)[0] + (f" for {opt.money(t['cost'])}" if t["cost"] > 10.5 else "") if t else ""
+
+
 def tile(d: dict[str, Any], where: str, big: str, small: str) -> None:
     """A small card that leads with the one figure its shelf is about."""
     tone = d["verdict"]["tone"]
+    most = f" Max {limit(d):,} ticket{'s' * (limit(d) != 1)} each." if limit(d) else ""
     with st.container(border=True, height="stretch", key=f"tile-{tone}-{where}-{d['draw_key']}"):
         st.html(f'{picture(d)}<div style="margin-top:.6rem">{site_html(d["site"], True)}</div><div class="cs-title cs-two">{esc(d["title"])}</div>'
-                f'<div class="cs-big">{esc(big)}</div><div class="cs-meta">{esc(small)}</div>')
+                f'<div class="cs-big">{both(big)}</div><div class="cs-meta">{esc(small.rstrip("."))}.{most}</div>')
         if st.button("What are my chances?", key=f"tc-{where}-{d['draw_key']}", width="stretch", icon=":material/calculate:"):
             calculator(d)
         st.link_button("Open competition", d["url"], width="stretch", icon=":material/open_in_new:")
@@ -568,7 +628,8 @@ def calculator(d: dict[str, Any]) -> None:
     key, inst, price = d["draw_key"], d.get("inst"), d["price"]
     pic, info = st.columns([1, 4], gap="medium", vertical_alignment="center")
     pic.html(picture(d))
-    bits = [opt.when_text(d["end_at"], d["end_precision"]), time_left(d), f"{d['pct_sold']:.0f}% sold" if d["pct_sold"] is not None else ""]
+    bits = [opt.when_text(d["end_at"], d["end_precision"]), time_left(d), f"{d['pct_sold']:.0f}% sold" if d["pct_sold"] is not None else "",
+            f"max {limit(d):,} per person" if limit(d) else ""]
     info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div><div class="cs-meta">{esc(" · ".join(b for b in bits if b))}</div>')
     if price is None or not (d["scorable"] or inst or d["total"]):
         st.info("There aren't enough figures yet to work out odds. " + d["verdict"]["why"], icon=":material/help:")
@@ -668,11 +729,133 @@ def calculator(d: dict[str, Any]) -> None:
             f"Your chance with {n:,} ticket{many}": odds(opt.any_of(n, p["n_left"], inst["pool"])) if p["n_left"] else "All gone"} for p in listed]),
             hide_index=True, width="stretch", height=min(430, 38 + 35 * len(listed)),
             column_config={"Worth": st.column_config.NumberColumn(format="£%.0f" if all((p["v"] or 0) % 1 == 0 for p in listed) else "£%.2f"), "Prize": st.column_config.TextColumn(width="medium")})
+    if d["has_list"]:
+        st.markdown("**Who else is in?**")
+        crowd(d, n)
     a, b = st.columns(2)
     a.link_button("Open competition", d["url"], width="stretch", icon=":material/open_in_new:")
     if d["end_at"]:
         b.download_button("Add the draw to my calendar", calendar([d]), "draw.ics", "text/calendar", width="stretch", icon=":material/event:", key=f"ics-{key}")
     refresh_one(d)
+
+
+# ======================================================================
+# Who else is in the draw
+# ======================================================================
+@st.dialog("Who else is in?", width="large", icon=":material/groups:")
+def who_else(d: dict[str, Any]) -> None:
+    info = [opt.when_text(d["end_at"], d["end_precision"]), time_left(d), f"max {limit(d):,} per person" if limit(d) else ""]
+    st.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div><div class="cs-meta">{esc(" · ".join(b for b in info if b))}</div>')
+    crowd(d)
+
+
+def place(n: int) -> str:
+    return f"{n:,}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def standing(d: dict[str, Any], got: dict[str, Any], me: int | None, extra: int = 0) -> str:
+    """Where the person using the app comes among everyone in the draw, in a sentence or two."""
+    people = got["people"]
+    mine = max(people[me][1] if me is not None else 0, d["entered"] or 0)
+    others = [p for i, p in enumerate(people) if i != me]
+    top = others[0] if others else None
+    if not top:
+        return "Nobody else is on the list yet."
+    whole, who, most = got["state"] == "all", top[0] or "Someone", top[1]
+    seen = "" if whole else f" among the {got['tickets']:,} tickets CompScout could see"
+    tickets = lambda k: f"<b>{k:,} ticket{'s' * (k != 1)}</b>"
+    out = []
+    have = mine or extra
+    if have:
+        begin = "You have" if mine else "You would have"
+        above, level = sum(p[1] > have for p in others), sum(p[1] == have for p in others)
+        if not above and not level:
+            out.append(f"{begin} the most tickets in this draw{seen}: {tickets(have)}. Next is <b>{esc(who)}</b> with {most:,}.")
+        elif not above:
+            out.append(f"{begin} {tickets(have)}, level with {level:,} other{'s' * (level != 1)} on the most in this draw{seen}.")
+        else:
+            out.append(f"{begin} {tickets(have)}, the {place(above + 1)} most of {len(others) + 1:,} people{seen}. <b>{esc(who)}</b> has the most, with {most:,}.")
+    else:
+        level = sum(p[1] == most for p in people)
+        out.append(f"<b>{len(people):,} {'person has' if len(people) == 1 else 'people have'}</b> entered so far{seen}. "
+                   + (f"<b>{esc(who)}</b> has the most, with {tickets(most)}." if level == 1 else f"{level:,} of them share the most, with {tickets(most)} each."))
+    cap = d["max_per_user"]
+    if most >= have:
+        if cap and most >= cap:
+            full = sum(p[1] >= cap for p in others)
+            out.append(f"The limit is {cap:,} each, and {full:,} {'person already has' if full == 1 else 'people already have'} that many, so nobody can have more.")
+        elif whole and d["price"] is not None and (d["total"] is None or most + 1 - mine <= d["total"] - (d["sold"] or 0)):
+            need = most + 1 - mine
+            cost = opt.cost_of(d, need) if d["price"] else 0.0
+            left = max(0.0, S["monthly_cap"] - db.spent_this_month())
+            out.append(f"Having the most would take {need:,}{' more' if mine else ''} ticket{'s' * (need != 1)}{f', for {opt.money(cost)}' if cost else ''}"
+                       f"{', which is more than you have left this month' if cost > left else ''}.")
+    return " ".join(out)
+
+
+def crowd(d: dict[str, Any], n: int = 0) -> None:
+    """The people in one draw, from the entry list its own site publishes. Read only when asked."""
+    key, site_id = d["draw_key"], d["site_id"]
+    got = db.entrants(key)
+    if got and got["state"] in ("all", "part") and got["people"]:
+        names = db.my_names(site_id)
+        me = got["me"] if got["me"] is not None else entrants.find(got["people"], names)
+        st.html(f'<div class="cs-say">{standing(d, got, me, n)}</div>')
+        total, people = got["tickets"], got["people"]
+        held = sorted(p[1] for p in people)
+        kpis([("people in the draw" if got["state"] == "all" else "people seen", f"{len(people):,}"), ("tickets each, on average", f"{total / len(people):.1f}"),
+              ("is the typical number of tickets", f"{held[len(held) // 2]:,}"), ("of all tickets are held by the top 10", f"{sum(held[-10:]) / total:.0%}")])
+        show = [(i, *p) for i, p in enumerate(people[:10])]
+        if me is not None and me >= 10:
+            show.append((me, *people[me]))
+        lines = []
+        for i, name, k, _ in show:
+            own = i == me
+            lines.append(f'<div class="cs-who{" cs-me" if own else ""}"><span>{place(1 + sum(p[1] > k for p in people))}</span><b>{esc(f"You ({name})" if own else name or "Name not kept")}</b>'
+                         f'<i style="--w:{100 * k / people[0][1]:.1f}%"></i><span>{k:,}</span><span>{esc(odds(k / total))}</span></div>')
+        st.html('<div class="cs-crowd"><div class="cs-who cs-head"><span></span><b>Name</b><i></i><span>Tickets</span><span>If drawn now</span></div>' + "".join(lines) + "</div>")
+        if got["state"] == "part":
+            st.caption(f"The site only shows part of its list, so {got['tickets']:,} of about {max(got['stated'] or 0, d['sold'] or 0, got['tickets']):,} tickets are counted here. Anyone could have more than this shows.")
+        st.caption(f"Read {ago(got['read_at'])} from [the site's own list]({got['place'] or d['url']}). Some sites shorten names, so one line can be more than one person. "
+                   "Names are kept on this computer only, and deleted once the draw is over.")
+        if me is None:
+            called = st.text_input("Your name on this site's list (optional)", names[0] if names else "", key=f"nm-{key}", placeholder="As the site shows it, such as Sam T or sam_t91",
+                                   help="Lets CompScout pick you out of the list, and spot it if you win.")
+            if called.strip() and called.strip() not in names:
+                call_me(site_id, called)
+                st.rerun(scope="fragment")
+            if names:
+                st.caption(f"“{esc(names[0])}” isn't on the list. Check how the site shows your name, or read the list again if you've only just entered.")
+    elif got:
+        total = max(got["stated"] or 0, d["sold"] or 0)
+        st.info({"long": f"This list is too long to read: {total:,} tickets, and the site shows a few at a time.",
+                 "part": "The list was empty.", "refused": "This site asks programs like CompScout not to read its list, so it's left alone. You can still look at it on the site.",
+                 "failed": "The list couldn't be read just now. It may work in a few minutes."}.get(got["state"], "No entry list was found on this competition's page. The site may only publish it after the draw."),
+                icon=":material/info:")
+    else:
+        st.write("See who has the most tickets, how many people are in, and where you stand. CompScout reads this one competition's entry list from the site, which takes from a few seconds to two minutes.")
+    seen = db.parse_iso(got["read_at"]) if got else None
+    fresh = bool(seen and db.utcnow() - seen < timedelta(minutes=3) and got["state"] != "failed")
+    if st.button("Up to date" if fresh else "Read the list again" if got else "Show who has entered", key=f"cw-{key}", icon=":material/groups:", disabled=fresh, width="stretch",
+                 type="secondary" if got else "primary"):
+        bar, until = st.progress(0.0, "Opening the entry list…"), time.time() + 220
+        while monitor().busy("entrants") and time.time() < until:
+            time.sleep(0.5)
+        monitor().launch("entrants", "entrants.py", "--list", key)
+        while monitor().busy("entrants") and time.time() < until:
+            job = db.current_job("entrants") or {}
+            if (job.get("done") or 0) > 1:
+                bar.progress(min(1.0, job["done"] / max(1, job["total"])), f"{job['done']:,} of {job['total']:,} tickets read")
+            time.sleep(0.6)
+        st.rerun(scope="fragment")
+
+
+def call_me(site_id: str, name: str) -> None:
+    """Remember what the person is called on a site. The first one given becomes their usual one."""
+    names = dict(S["my_names"])
+    names[site_id] = name.strip()[:60]
+    names.setdefault("", names[site_id])
+    save(my_names={k: v for k, v in names.items() if v})
 
 
 def basis_text(d: dict[str, Any]) -> str:
@@ -799,6 +982,7 @@ def free_run() -> None:
 
 
 def log_form(d: dict[str, Any], key: str) -> None:
+    st.caption("Mark it here and CompScout looks up the result after the draw: who won, how many tickets they seem to have had, and whether it looks like you.")
     how = st.radio("How did you enter?", ["Paid online", "Free entry"], horizontal=True, key=f"how-{key}")
     n = int(st.number_input("How many tickets?", 1, 1_000_000, max(1, d["verdict"]["tickets"]), key=f"n-{key}"))
     price = opt.cost_of(d, n) if d["price"] else 0.0
@@ -806,16 +990,23 @@ def log_form(d: dict[str, Any], key: str) -> None:
     if how == "Paid online":
         spend = st.number_input("Total paid (£)", 0.0, 100_000.0, float(price), step=0.5, key=f"s-{key}-{n}",
                                 help="Worked out from the ticket price. Change it if you used a discount.")
-    note = st.text_input("Your ticket numbers (optional)", key=f"nt-{key}", placeholder="e.g. 104, 377, 1208")
+    names = db.my_names(d["site_id"])
+    called = st.text_input(f"Your name or username on {d['site']} (optional)", names[0] if names else "", key=f"me-{key}",
+                           help="As the site shows it on its lists. Kept on this computer and used only to spot you among the winners.")
+    note = st.text_input("Your ticket numbers (optional)", key=f"nt-{key}", placeholder="e.g. 104, 377, 1208", help="The surest way to tell whether you've won.")
     if st.button("Save entry", type="primary", key=f"go-{key}", width="stretch"):
+        if called.strip() and called.strip() not in names:
+            call_me(d["site_id"], called)
         enter(d, n, spend, chance_with(d, n), "paid" if how == "Paid online" else "free", note.strip())
-        saved(f"Saved: {n} ticket{'s' * (n != 1)}. You can record the result in My entries.")
+        saved(f"Saved: {n} ticket{'s' * (n != 1)}. The result will show in My entries after the draw.")
 
 
 def more_detail(d: dict[str, Any], key: str) -> None:
     lines = []
     if d["scorable"] and d["price"]:
-        lines.append(f"**Cost of a 1% chance:** {opt.money(opt.percent_cost(d))}, at the sales expected by the close.")
+        chance, cost, rests = for_ten(d)
+        if chance:
+            lines.append(f"**What {cost} gets you:** {chance} for the main prize. {rests}")
         lines.append(f"**Best odds per £1:** {opt.one_in(d['odds_per_pound'])} for each pound spent, at current sales.")
         if d["overlay"] is not None:
             side = "more than" if d["overlay"] >= 0 else "less than"
@@ -825,7 +1016,7 @@ def more_detail(d: dict[str, Any], key: str) -> None:
         m = opt.max_out(d, S)
         if m:
             lines.append(f"**Buying every ticket you're allowed:** {m['tickets']:,} tickets for {opt.money(m['cost'])}, "
-                         f"{m['prob']:.1%} chance, {'gains' if m['profit'] >= 0 else 'loses'} {opt.money(abs(m['profit']))} on average.")
+                         f"{odds(m['prob'])}, {'gains' if m['profit'] >= 0 else 'loses'} {opt.money(abs(m['profit']))} on average.")
         lines.append({"high": "**Confidence:** high, the draw is close.", "medium": "**Confidence:** medium.",
                       "low": "**Confidence:** low. It is early, and many tickets tend to sell late."}[d["confidence"]])
         if not d["usual_known"] and d["confidence"] != "high":
@@ -863,7 +1054,7 @@ def by_post(d: dict[str, Any]) -> dict[str, Any] | None:
 SORTS = {
     "Best value": lambda d: (-{"good": 4, "early": 3, "fun": 2, "unknown": 1, "bad": 0}[d["verdict"]["tone"]], -(d["ev_ratio"] or 0)),
     "Best chance per ticket": lambda d: -(d["final_prob"] or 0),
-    "Cheapest 1% chance": lambda d: opt.percent_cost(d) or 1e12,
+    "Most chance for your money": lambda d: opt.percent_cost(d) or 1e12,
     "Best instant-win chance": lambda d: -(d["inst"]["rate"] if d.get("inst") else 0),
     "Best instant cash or real prize": lambda d: -((d["inst"]["real"] or 0) if d.get("inst") else 0),
     "Closing soonest": lambda d: d["end_at"] or "9999",
@@ -1070,7 +1261,7 @@ def hot_deals(live: list[dict[str, Any]], good: list[dict[str, Any]]) -> None:
             v = d["verdict"]
             with col.container(border=True, height="stretch", key=f"hot-{v['tone']}-{n}"):
                 st.html(f'{picture(d)}<div style="margin-top:.7rem">{site_html(d["site"])}</div><div class="cs-badge badge-{v["tone"]}">{TONES[v["tone"]][0]} {esc(v["label"])}</div>'
-                        f'<div class="cs-title">{esc(d["title"])}</div><p style="font-size:.95rem;margin:.5rem 0">{esc(opt.callout(d))}</p>{pick_html(d)}')
+                        f'<div class="cs-title">{esc(d["title"])}</div><p style="font-size:.95rem;margin:.5rem 0">{esc(opt.callout(d))}</p>{pick_html(d, cap=True)}')
                 if st.button("What are my chances?", key=f"hc-{n}", width="stretch", type="primary", icon=":material/calculate:"):
                     calculator(d)
                 st.link_button("Open competition", d["url"], width="stretch", icon=":material/open_in_new:")
@@ -1201,32 +1392,37 @@ def shelves(live: list[dict[str, Any]]) -> list[tuple[str, str, list[tuple[dict[
     day_ago = db.iso(db.utcnow() - timedelta(hours=24)) or ""
 
     def main(d: dict[str, Any]) -> tuple[dict[str, Any], str, str]:
-        return d, opt.one_in(d["final_prob"]), f"{opt.money(d['price'])} a ticket, prize {opt.money(d['value'])}"
+        chance, rests = headline(d)
+        return d, chance, f"with one {opt.money(d['price'])} ticket, prize {opt.money(d['value'])}. {rests}"
+
+    def tenner(d: dict[str, Any]) -> tuple[dict[str, Any], str, str]:
+        chance, cost, rests = for_ten(d)
+        return d, chance, f"chance of {opt.money(d['value'])} cash for {cost}. {rests}"
 
     out = [
-        ("Best odds", f"Prizes worth {opt.money(S['gem_min_prize'])} or more, tickets up to {opt.money(most)}. Chance per ticket by the close.",
+        ("Best odds", f"Prizes worth {opt.money(S['gem_min_prize'])} or more, tickets up to {opt.money(most)}. In order of the odds likely by the close.",
          [main(d) for d in sorted((d for d in cheap if (d["value"] or 0) >= S["gem_min_prize"]), key=lambda d: -d["final_prob"])]),
-        ("Cheapest shot at real cash", "Cash prizes of £250 or more, by what a 1% chance costs.",
-         [(d, opt.money(opt.percent_cost(d)), f"for a 1% chance of {opt.money(d['value'])} cash") for d in sorted(
+        ("Best shot at real cash", "Cash prizes of £250 or more, and what about £10 gets you on each. In order of the best odds and prize for the money by the close.",
+         [tenner(d) for d in sorted(
              (d for d in priced if d["value_source"] == "cash prize" and (d["value"] or 0) >= 250), key=lambda d: opt.percent_cost(d) / d["value"])]),
         ("Life-changers", "Prizes worth £10,000 or more with the smallest crowds.",
          [main(d) for d in sorted((d for d in cheap if (d["value"] or 0) >= 10_000), key=lambda d: -d["final_prob"])]),
         ("Last minute and half empty", "Closing within 3 hours with under half the tickets sold.",
-         [(d, opt.one_in(d["live_prob"]), f"{d['pct_sold'] or 0:.0f}% sold, {time_left(d)}, prize {opt.money(d['value'])}") for d in sorted(
+         [(d, headline(d)[0], f"with one ticket, {time_left(d)}, prize {opt.money(d['value'])}. {headline(d)[1]}") for d in sorted(
              (d for d in cheap if d["hours_left"] <= 3 and (d["pct_sold"] or 100) < 50 and d["value"]), key=lambda d: -(d["ev_ratio"] or 0))]),
         ("Best instant wins", "Chance per ticket of instant cash or a real prize, leaving out site credit, by what that chance costs.",
          [(d, odds(d["inst"]["real"]), f"{opt.money(d['price'])} a ticket. {instant_line(d)}") for d in sorted(
              (d for d in ready if d["price"] and d.get("inst") and d["inst"]["basis"] == "left" and d["inst"]["real"] and d["hours_left"]),
              key=lambda d: -(d["inst"]["value"] or 0) / d["price"])]),
         ("Cheaper by post", "A free postal entry has the same chance as a ticket. These save the most. Check the site's postal rules first.",
-         [(d, f"{opt.money(p['cost'])} by post", f"instead of {opt.money(d['price'])}, {opt.one_in(d['final_prob'])}, prize {opt.money(d['value'])}")
+         [(d, f"{opt.money(p['cost'])} by post", f"instead of {opt.money(d['price'])}, {headline(d)[0]}, prize {opt.money(d['value'])}. {headline(d)[1]}")
           for d, p in sorted(((d, by_post(d)) for d in priced if d["value"]), key=lambda x: -(x[1] or {"saving": 0})["saving"]) if p]),
         ("New today", "First seen in the last 24 hours, best value first.",
          [main(d) for d in sorted((d for d in cheap if d["first_seen"] >= day_ago and started[d["site_id"]] < day_ago and d["value"]), key=lambda d: -(d["ev_ratio"] or 0))]),
     ]
     was = db.price_changes()
     out.append(("Price dropped", "Tickets that cost less than they did earlier this week.",
-                [(d, opt.money(d["price"]), f"was {opt.money(was[d['draw_key']])}, {opt.one_in(d['final_prob'])}") for d in sorted(
+                [(d, opt.money(d["price"]), f"was {opt.money(was[d['draw_key']])}, {headline(d)[0]}. {headline(d)[1]}") for d in sorted(
                     (d for d in priced if d["draw_key"] in was), key=lambda d: d["price"] / was[d["draw_key"]])]))
     return [(title, note, picks) for title, note, picks in out if picks]
 
@@ -1319,8 +1515,8 @@ def page_finder() -> None:
     fresh = st.session_state.pop("fresh_finds", set())
     scored = [d for d in main if d["scorable"] and d["price"] and d["final_prob"]]
     if scored:
-        picks = [("Best odds per ticket", max(scored, key=lambda d: d["final_prob"]), lambda d: opt.one_in(d["final_prob"])),
-                 ("Cheapest 1% chance", min(scored, key=lambda d: opt.percent_cost(d)), lambda d: opt.money(opt.percent_cost(d)))]
+        picks = [("Best odds per ticket", max(scored, key=lambda d: d["final_prob"]), lambda d: headline(d)[0]),
+                 ("Most chance for about £10", min(scored, key=lambda d: opt.percent_cost(d)), ten_text)]
         soon = [d for d in scored if d["end_at"]]
         if soon:
             picks.append(("Closing first", min(soon, key=lambda d: d["end_at"]), time_left))
@@ -1330,21 +1526,22 @@ def page_finder() -> None:
         for i, (col, (d, why)) in enumerate(zip(st.columns(3), best.values())):
             with col:
                 extra = "".join(f". {label}: {text}" for label, text in why[1:])
-                tile(d, f"f{i}", why[0][1], f"{why[0][0]}{extra}. {opt.money(d['price'])} a ticket" + (f", prize {opt.money(d['value'])}" if d["value"] else ""))
+                tile(d, f"f{i}", why[0][1], f"{why[0][0]}{extra}. {opt.money(d['price'])} a ticket" + (f", prize {opt.money(d['value'])}" if d["value"] else "")
+                     + (f". {for_ten(d)[2] if '£10' in why[0][0] else headline(d)[1]}" if why[0][0] != "Closing first" else ""))
         st.markdown("**Side by side**")
-        st.caption("The cost of a 1% chance is the fairest comparison, because it allows for both the ticket price and the crowd.")
+        st.caption("Chances are based on the tickets sold so far, shown under Sold, and change at every check. The best for your money by the close comes first, because a new competition looks better today than it will at the end.")
         st.dataframe(pd.DataFrame([{
-            "Picture": d["image"], "Competition": d["title"], "Site": d["site"], "Ticket": d["price"], "Chance per ticket": opt.one_in(d["final_prob"]),
-            "Cost of a 1% chance": opt.percent_cost(d), "Prize": d["value"], "Sold": d["pct_sold"] or 0, "Closes": db.parse_iso(d["end_at"]).astimezone(UK) if d["end_at"] else None,
+            "Picture": d["image"], "Competition": d["title"], "Site": d["site"], "Ticket": d["price"], "One ticket": headline(d)[0],
+            "About £10 of tickets": ten_text(d), "The same by the close": odds((opt.spend_on(d) or {}).get("close")), "Prize": d["value"], "Sold": d["pct_sold"] or 0, "Closes": db.parse_iso(d["end_at"]).astimezone(UK) if d["end_at"] else None,
             "Link": d["url"]} for d in sorted(scored, key=lambda d: opt.percent_cost(d))]), hide_index=True, width="stretch", row_height=48, column_config={
                 "Picture": st.column_config.ImageColumn(width="small"), "Competition": st.column_config.TextColumn(width="medium"),
-                "Ticket": st.column_config.NumberColumn(format="£%.2f"), "Cost of a 1% chance": st.column_config.NumberColumn(format="£%.2f"),
+                "Ticket": st.column_config.NumberColumn(format="£%.2f"),
                 "Prize": st.column_config.NumberColumn(format="£%.0f"), "Sold": st.column_config.ProgressColumn(format="%.0f%%", min_value=0, max_value=100),
                 "Closes": st.column_config.DatetimeColumn(format="ddd D MMM, HH:mm"), "Link": st.column_config.LinkColumn(display_text="Open")})
     if main:
         if fresh:
             st.caption(f"{sum(d['draw_key'] in fresh for d in main)} of these are new since you last looked.")
-        draw_list(main, "find", "Newest" if fresh else "Cheapest 1% chance")
+        draw_list(main, "find", "Newest" if fresh else "Most chance for your money")
     if bonus:
         st.subheader("As an instant win in another competition")
         for d, how in sorted(bonus, key=lambda x: -(x[0]["inst"]["rate"] if x[0].get("inst") else 0))[:8]:
@@ -1429,7 +1626,7 @@ def page_budget() -> None:
     many = f"the {len(lines)} competitions below" if len(lines) > 1 else "the competition below"
     st.html(f'<div class="cs-say">If you spend <b>{esc(opt.money(plan["spent"]))}</b> on {many}, your chance of winning something worth '
             f'{esc(opt.money(floor))} or more is <b>{esc(odds(plan["prob"]))}</b>.</div>')
-    facts = [("chance of winning something", f"{plan['prob']:.1%}"), ("with the same money on just one", odds(plan["alone"])),
+    facts = [("chance of winning something", odds(plan["prob"])), ("with the same money on just one", odds(plan["alone"])),
              ("prize money on average", opt.money(plan["expected"])), ("competitions compared", f"{plan['considered']:,}")]
     kpis(facts if len(lines) > 1 else facts[:1] + facts[2:])
     for r in lines[:12]:
@@ -1583,9 +1780,10 @@ def totals_wanted(missing: list[dict[str, Any]]) -> None:
 # ======================================================================
 def page_entries() -> None:
     st.title("My entries")
-    entries = db.ledger()
+    entries, outcomes = db.ledger(), db.results()
     if not entries:
-        st.info("Nothing logged yet. Press “I've entered” on any competition, or add one by hand below.", icon=":material/edit_note:")
+        st.info("Nothing here yet. Press “I've entered” on any competition you enter. CompScout then checks its result after the draw and tells you who won, how many tickets they seem to have had, "
+                "and whether it looks like you.", icon=":material/edit_note:")
     else:
         t = opt.ledger_summary(entries)
         kpis([("spent in total", opt.money(t["spend"]) if t["spend"] else "£0"), ("won back", opt.money(t["winnings"]) if t["winnings"] else "£0"),
@@ -1602,13 +1800,21 @@ def page_entries() -> None:
         due = [e for e in entries if e["outcome"] == "pending" and e["draw_at"] and e["draw_at"] <= now]
         waiting = [e for e in entries if e["outcome"] == "pending" and e not in due]
         done = [e for e in entries if e["outcome"] != "pending"]
+        st.caption("CompScout checks the result of everything here after its draw. Add your name on each site, or your ticket numbers, and it can tell you if the winner looks like you.")
+        looking = [e for e in due if e["draw_key"] and not (outcomes.get(e["draw_key"]) or {}).get("winners")]
+        if looking:
+            if monitor().busy("results"):
+                st.fragment(run_every=2)(progress_of)("results", "Checking results")
+            elif st.button("Check these results now", icon=":material/emoji_events:"):
+                monitor().launch("results", "winners.py", "--now")
+                st.rerun()
         if waiting:
             st.download_button("Add these draws to my calendar", calendar(waiting), "competition-draws.ics", "text/calendar", icon=":material/event:")
         for title, group in (("Drawn: how did it go?", due), ("Waiting for the draw", waiting), ("Finished", done)):
             if group:
                 st.subheader(title)
                 for e in group[:40]:
-                    entry_row(e)
+                    entry_row(e, outcomes.get(e["draw_key"] or ""))
         if len(done) + len(due) >= 2:
             ledger_charts(entries)
         frame = pd.DataFrame(entries).drop(columns=["draw_key", "site_id"])
@@ -1633,8 +1839,29 @@ def page_entries() -> None:
                 st.error("Give the competition a name first.")
 
 
+def outcome_html(e: dict[str, Any], found: dict[str, Any] | None, site: dict[str, Any] | None) -> str:
+    """Who won this one, or how the search for its result is going."""
+    if found and found["winners"]:
+        lines = [f'<div class="cs-result">🏆 {esc(winners.sentence(w))}</div>' for w in found["winners"][:3]]
+        if len(found["winners"]) > 3:
+            lines.append(f'<div class="cs-meta">and {len(found["winners"]) - 3:,} more winners</div>')
+        me = next((w for w in found["winners"] if w["me"]), None)
+        if me and e["outcome"] == "pending":
+            why = f"ticket {me['ticket']:,} is one of yours" if me["me"] == "ticket" else "the winner has your name"
+            lines.insert(0, f'<div class="cs-badge badge-good">🎉 This looks like you: {esc(why)}. Check with the site, then record it.</div>')
+        return "".join(lines)
+    drawn = db.parse_iso(e["draw_at"])
+    if e["outcome"] != "pending" or not e["draw_key"] or not drawn or drawn > db.utcnow():
+        return ""
+    if db.utcnow() - drawn > timedelta(days=14):
+        return '<div class="cs-meta">No result could be found. Check the site.</div>'
+    looked = f"last looked {ago(found['checked_at'])}" if found else "CompScout looks for it soon after the draw"
+    hint = "" if site and site.get("results_url") or not found or found["tries"] < 4 else " This site may not list its winners."
+    return f'<div class="cs-meta">🏁 Result not published yet, {esc(looked)}.{hint}</div>'
+
+
 @st.fragment
-def entry_row(e: dict[str, Any]) -> None:
+def entry_row(e: dict[str, Any], found: dict[str, Any] | None = None) -> None:
     source = db.rows("SELECT image, category FROM draws WHERE draw_key=?", (e["draw_key"],)) if e["draw_key"] else []
     site = next((s for s in db.load_sites() if s["id"] == e["site_id"]), None)
     with st.container(border=True):
@@ -1649,8 +1876,17 @@ def entry_row(e: dict[str, Any]) -> None:
         info.html(f'<div class="cs-title">{esc(e["title"])}</div><div class="cs-meta">{esc((site["name"] + " · ") if site else "")}'
                   f'{e["tickets"]:,} ticket{"s" * (e["tickets"] != 1)} · {esc(paid)}{esc(chance)} · {esc(local(e["draw_at"], "draw %a %d %b %Y") if e["draw_at"] else "draw date not shown")}</div>'
                   + (f'<div class="cs-meta">🎫 {esc(e["notes"])}</div>' if e["notes"] else "")
-                  + (f'<div class="cs-verdict tone-{tone}">{esc(result)}</div>' if result else ""))
+                  + (f'<div class="cs-verdict tone-{tone}">{esc(result)}</div>' if result else "") + outcome_html(e, found, site))
         with act:
+            live = next((d for d in draws() if d["draw_key"] == e["draw_key"]), None) if e["outcome"] == "pending" and e["draw_key"] else None
+            if live and live["has_list"] and st.button("Who else is in?", key=f"we-{e['id']}", width="stretch", icon=":material/groups:"):
+                who_else(live)
+            if e["outcome"] == "pending" and found and found["winners"] and not any(w["me"] for w in found["winners"]):
+                if st.button("It wasn't me", key=f"no-{e['id']}", width="stretch", icon=":material/close:", help="Records this one as no win."):
+                    for x in db.ledger():
+                        if x["draw_key"] == e["draw_key"] and x["outcome"] == "pending":
+                            db.update_ledger(x["id"], outcome="lost")
+                    saved("Recorded as no win.")
             if site and site.get("results_url") and e["outcome"] == "pending":
                 st.link_button("Check results", site["results_url"], width="stretch", icon=":material/open_in_new:")
             with st.popover("Record result" if e["outcome"] == "pending" else "Change", width="stretch", key=f"res-{e['id']}-{saves()}"):
@@ -1891,7 +2127,7 @@ def page_manage() -> None:
     moved = db.date_changes()
     st.subheader("Extension watchdog")
     if moved:
-        st.write("These draws moved to a later date after first being listed. A site that does this often may not be keeping its promise.")
+        st.write("These draws moved to a later date after first being listed. Each was seen on three checks in a row, so a misread date doesn't count. A site that does this often may not be keeping its promise.")
         st.dataframe(pd.DataFrame([{"Noticed": local(m["ts"]), "Site": next((s["name"] for s in sites if s["id"] == m["site_id"]), m["site_id"]), "Competition": m["title"],
                                     "First date": local(m["old_end"]), "New date": local(m["new_end"])} for m in moved]), hide_index=True, width="stretch")
     else:
@@ -1946,7 +2182,14 @@ def page_settings() -> None:
             "stamp_second": b.number_input("2nd class stamp (£)", 0.0, 10.0, float(S["stamp_second"]), step=0.05),
             "stationery": c.number_input("Card or envelope (£)", 0.0, 5.0, float(S["stationery"]), step=0.01),
         }
+        st.subheader("Your name on the sites")
+        st.caption("Used only on this computer, to find you on entry lists and spot it if you win. Give it as the sites show it, such as Sam T.")
+        known = {s["id"]: s["name"] for s in db.load_sites()}
+        named = [("", "Your usual name")] + [(k, known[k]) for k in S["my_names"] if k in known]
+        cells = st.columns(3)
+        called = {k: cells[i % 3].text_input(label, S["my_names"].get(k, ""), key=f"mn-{k}").strip() for i, (k, label) in enumerate(named)}
         if st.form_submit_button("Save settings", type="primary"):
+            new["my_names"] = {k: v for k, v in called.items() if v}
             save(**new)
             st.session_state.toast = "Settings saved."
             st.rerun()
@@ -2164,7 +2407,7 @@ def show_alerts() -> None:
     if not fresh:
         return
     db.mark_alerts_seen(a["id"] for a in fresh)
-    icons = {"gem": "💎", "search": "🔎", "sniper": "⏰", "stall": "📉", "extension": "⚠️", "terms": "⚠️"}
+    icons = {"won": "🏆", "result": "🏁", "gem": "💎", "search": "🔎", "sniper": "⏰", "stall": "📉", "extension": "⚠️", "terms": "⚠️"}
     for a in fresh[:4]:
         st.toast(plain(a["message"][:260]), icon=icons.get(a["kind"], "🔔"), duration="long")
     if S["audio_alerts"]:

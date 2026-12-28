@@ -9,7 +9,7 @@ CompScout reads the live figures from over 100 UK prize competition sites, works
 3. **Look at Deals.** The comps that stand out on the figures are at the top, with a coloured glow. Not sure where to start? Press **Help me choose** and answer a few quick questions.
 4. **Press "What are my chances?"** on any comp. Choose a number of tickets to see your odds of the main prize and of an instant win.
 5. **Press "Open competition"** to go to the site, check the details and buy your tickets there.
-6. **Press "I've entered"** when you're back, so CompScout can keep track of what you've spent and won.
+6. **Press "I've entered"** when you're back. CompScout then looks up the result after the draw and tells you who won, how many tickets they seem to have had, and whether it looks like you. It also keeps track of what you've spent and won.
 
 ## What the colours and labels mean
 
@@ -26,23 +26,26 @@ CompScout reads the live figures from over 100 UK prize competition sites, works
 
 ## What the numbers mean
 
-- **1 in 77 now.** Your chance with one ticket if the draw happened this minute, based on tickets sold so far.
-- **1 in 3,590 at the close, estimated.** Your chance once more people have bought tickets. This is the fairer one to go by. It's based on how full that site's draws usually end up, or on a starting guess of 75% until enough of its draws have finished.
+- **1 in 77 (1.3%) now.** The same chance said two ways, so you can go by whichever you prefer. Your chance with one ticket if the draw happened this minute, based on tickets sold so far.
+- **1 in 3,590 (0.028%) at the close, estimated.** Your chance once more people have bought tickets. This is the fairer one to go by. It's based on how full that site's draws usually end up, or on a starting guess of 75% until enough of its draws have finished.
 - **Estimated return: £1.36 per £1 spent.** What comes back on average over many draws like this one. Above £1 is good value, and most comps are well below it.
-- **Cost of a 1% chance.** The easiest way to compare two comps, because it allows for both the ticket price and the crowd. Lower is better.
+- **What £10 gets you.** Your chance of the main prize if you spent about £10 on that comp, which makes a 10p comp and a £5 comp easy to compare. It's an example, not an amount you have to spend.
+- **Based on 32% of tickets sold so far.** Odds on the small cards and in the comparison table use the tickets sold when the site was last checked, and change at every check. They look their best early on, so the likely figure by the close is given as well, and lists are put in order of that one.
+- **Most per person.** The most tickets the site lets one person buy, when it has a limit.
+- **Who else is in?** Reads that comp's own entry list and shows who has the most tickets and where you come. Having the most tickets doesn't change your odds, which depend only on how many you hold and how many are sold. It does mean nobody else in the draw has a better chance than you.
 - **% sold.** The emptier a draw is when it closes, the better your odds.
 
 ## What each page is for
 
 - **Deals.** The best comps right now, then every comp with filters. Use the **Show** row to switch between everything, instant wins, free entries, comps you're watching and ones that are cheaper to enter by post.
-- **Top picks.** Short lists that each answer one question, such as best odds, cheapest shot at cash, or closing soon and half empty.
+- **Top picks.** Short lists that each answer one question, such as best odds, best shot at cash, or closing soon and half empty.
 - **Find a prize.** Type what you'd like to win and compare every site that has it.
 - **Sites.** Every site CompScout checks. Pick one to see all its comps and read its promise that draws go ahead.
 - **Budget.** Say how much you want to spend and it builds a mix of comps, with the number of tickets for each and your overall chance of winning something. Press **Swap it** to change any you don't like.
-- **My entries.** What you've entered, spent and won, and how your luck compares with the odds.
+- **My entries.** What you've entered, spent and won, the result of each draw once the site publishes it, and how your luck compares with the odds.
 - **Analytics.** Charts of which prizes give the most back, how fast draws are selling and which sites leave the most tickets unsold.
 - **Manage sites.** Look for new sites, add one you know, or switch one off.
-- **Settings.** Your limits, how often sites are checked, and how the app opens and closes.
+- **Settings.** Your limits, your name on the sites, how often sites are checked, and how the app opens and closes.
 
 ## How do I…
 
@@ -52,7 +55,9 @@ CompScout reads the live figures from over 100 UK prize competition sites, works
 - **Know when a prize I want comes up?** Search for it in **Find a prize** and press **Save and alert me**.
 - **Enter the free ones quickly?** On **Deals**, press **Enter the free ones**. It takes you through them one at a time. You still enter each one yourself on its site.
 - **See free comps in the list?** Turn off **Hide free entries** on Deals, or choose **Free entries** in the Show row.
-- **Record a win or a loss?** Open **My entries**, press **Record result** and choose what happened.
+- **See who else has entered?** Press **Who else is in?** on a comp, then **Show who has entered**. It takes from a few seconds to two minutes. The button isn't there for sites that don't show a list before the draw. A few sites only show part of theirs, and it says so when that happens.
+- **Find out if I've won?** Press **I've entered** on every comp you enter, and add your name on that site or your ticket numbers if you can. After the draw, CompScout looks for the result and shows it in **My entries**. If the winner's ticket or name matches yours, you'll get an alert. Names can be shared or shortened, so check with the site before you celebrate. Some sites don't list their winners, so keep an eye on your email too.
+- **Record a win or a loss?** Open **My entries**, press **Record result** and choose what happened. If the winner wasn't you, press **It wasn't me**.
 - **Add a site?** Open **Manage sites**, type its address and press **Check it**. It can be added if it promises its draws go ahead however many tickets sell.
 - **Get odds for Elite Competitions?** Its public list hides the ticket totals. Press **Add the numbers** on Deals and type in the maximum entries for each comp once. The odds then stay up to date.
 - **Get the newest figures for one comp?** Press **What are my chances?**, then **Get the latest numbers**.

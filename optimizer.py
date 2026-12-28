@@ -56,11 +56,19 @@ def win_prob(tickets: int, others: float, total: int | None, winners: int = 1) -
     return 1 - miss
 
 
+def percent(prob: float) -> str:
+    """A chance as a percentage, to two figures however small it is: 12%, 1.3%, 0.0072%."""
+    x = 100 * prob
+    text = f"{x:.0f}" if x >= 10 else f"{x:.{max(1, 1 - math.floor(math.log10(x)))}f}".rstrip("0").rstrip(".")
+    return f"{text}%"
+
+
 def one_in(prob: float | None) -> str:
+    """A chance both ways round, so neither flatters it: 1 in 697 (0.14%)."""
     if not prob or prob <= 0:
         return "n/a"
     n = 1 / prob
-    return f"1 in {n:,.0f}" if n >= 10 or abs(n - round(n)) < 0.05 else f"1 in {n:.1f}"
+    return (f"1 in {n:,.0f}" if n >= 10 or abs(n - round(n)) < 0.05 else f"1 in {n:.1f}") + f" ({percent(min(1.0, prob))})"
 
 
 # ======================================================================
@@ -322,8 +330,19 @@ def tickets_for(d: dict[str, Any], pounds: float) -> int:
     return n
 
 
+def spend_on(d: dict[str, Any], pounds: float = 10.0) -> dict[str, Any] | None:
+    """What a small spend buys here: the chance on tickets sold so far, and the one likely by the close. One ticket if a ticket costs more."""
+    if not d.get("price") or not d.get("total") or d.get("sold") is None or not d.get("final_prob"):
+        return None
+    n = tickets_for(d, pounds) or 1
+    most = d.get("max_per_user")
+    return {"tickets": n, "cost": cost_of(d, n), "now": win_prob(n, d["sold"], d["total"], d.get("winners") or 1),
+            "close": win_prob(n, min(d["projected"], max(0, d["total"] - n)), d["total"], d.get("winners") or 1),
+            "capped": bool(most and n >= most and cost_of(d, n) + d["price"] <= pounds)}
+
+
 def percent_cost(d: dict[str, Any]) -> float | None:
-    """What a 1% chance of the main prize costs. The fairest way to compare the same prize on different sites."""
+    """What a 1% chance of the main prize is likely to cost by the close. Used to put draws in order, whatever their size and price."""
     return d["price"] * 0.01 / d["final_prob"] if d.get("price") and d.get("final_prob") else None
 
 

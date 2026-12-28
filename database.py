@@ -84,6 +84,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "hide_free": True,
     "f_sites": [],
     "f_instant": False,
+    "my_names": {},              # the name or username used on each site, by site id; "" is the usual one
     "helped": {},                # the filters as they were before Help me choose set them; empty when it hasn't
     # How the app opens and closes
     "app_window": True,          # open in its own window instead of a browser tab
@@ -135,6 +136,9 @@ CREATE TABLE IF NOT EXISTS draws (
     winners INTEGER DEFAULT 1,
     status TEXT DEFAULT 'active',
     detail_at TEXT,
+    shut_at TEXT,                  -- when its own page last said that entries have closed
+    end_seen INTEGER DEFAULT 0,    -- checks in a row that agreed on end_at
+    end_before TEXT,               -- the closing date it had before, until the new one is confirmed
     first_seen TEXT NOT NULL,
     last_seen TEXT NOT NULL,
     missed_scans INTEGER DEFAULT 0
@@ -158,6 +162,25 @@ CREATE TABLE IF NOT EXISTS past_draws (
     read_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_past_site ON past_draws(site_id);
+
+CREATE TABLE IF NOT EXISTS entrants (  -- one competition's entry list, read on request; deleted when the draw closes
+    draw_key TEXT PRIMARY KEY,
+    read_at TEXT NOT NULL,
+    state TEXT NOT NULL,           -- all, part, long, none, refused or failed
+    place TEXT,                    -- where the list is
+    tickets INTEGER,               -- tickets read
+    stated INTEGER,                -- how many the list says it has
+    people TEXT DEFAULT '[]',      -- [[name or "", tickets, code]], most first; names for the top of the list only
+    me INTEGER                     -- which of those is the person using the app, when known
+);
+
+CREATE TABLE IF NOT EXISTS results (   -- who won the competitions in My entries
+    draw_key TEXT PRIMARY KEY,
+    checked_at TEXT NOT NULL,
+    tries INTEGER DEFAULT 0,
+    winners TEXT DEFAULT '[]',     -- [{name, ticket, held, of, me}]
+    place TEXT                     -- where it was published
+);
 
 CREATE TABLE IF NOT EXISTS snapshots (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -411,10 +434,12 @@ def init_db() -> None:
             con.executescript(SCHEMA)
             have = {r[1] for r in con.execute("PRAGMA table_info(draws)")}
             for column, kind in (("image", "TEXT"), ("user_value", "REAL"), ("instants", "TEXT"), ("instant_sold", "INTEGER"),
-                                 ("instants_at", "TEXT"), ("instant_odds", "REAL"), ("reader", "INTEGER DEFAULT 0")):
+                                 ("instants_at", "TEXT"), ("instant_odds", "REAL"), ("reader", "INTEGER DEFAULT 0"),
+                                 ("shut_at", "TEXT"), ("end_seen", "INTEGER DEFAULT 0"), ("end_before", "TEXT")):
                 if column not in have:  # database made by an earlier version
                     con.execute(f"ALTER TABLE draws ADD COLUMN {column} {kind}")
             _refile(con)
+            _unmix_dates(con, "end_before" not in have)
             con.commit()
         finally:
             con.close()
@@ -461,6 +486,16 @@ def _refile(con: sqlite3.Connection) -> None:
     if saved:
         con.execute("UPDATE settings SET value=? WHERE key='f_categories'", (json.dumps(categories.translate(json.loads(saved[0]))),))
     con.execute("INSERT INTO settings(key, value) VALUES('category_version', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (version,))
+
+
+def _unmix_dates(con: sqlite3.Connection, older: bool) -> None:
+    """An earlier version took a banner about another draw for this one closing, then reported the real date as a move."""
+    if not older:
+        return
+    con.execute("UPDATE draws SET end_at = CASE WHEN first_end_at > ? THEN first_end_at END, detail_at=NULL "
+                "WHERE (julianday(detail_at) - julianday(end_at)) * 86400 BETWEEN 55 AND 66", (iso(utcnow()),))
+    con.execute("DELETE FROM date_changes")
+    con.execute("DELETE FROM alerts WHERE kind='extension'")
 
 
 @contextmanager
@@ -609,15 +644,30 @@ def upsert_draw(d: dict[str, Any], now: datetime | None = None) -> dict[str, Any
             if (old_end and new_end and old["end_precision"] == "exact" and rec.get("end_precision") == "day"
                     and timedelta(0) <= new_end - old_end < timedelta(hours=24)):
                 rec["end_at"], rec["end_precision"] = old["end_at"], "exact"  # same date, and the time is already known
-            if (old_end and new_end and old["end_precision"] == "exact"
-                    and rec.get("end_precision") == "exact"
-                    and new_end - old_end >= timedelta(hours=12)):
-                con.execute(
-                    "INSERT OR IGNORE INTO date_changes(ts, site_id, draw_key, title, old_end, new_end)"
-                    " VALUES(?,?,?,?,?,?)",
-                    (ts, rec["site_id"], rec["draw_key"], rec["title"], old["end_at"], rec["end_at"]),
-                )
-                result["moved"] = (old["end_at"], rec["end_at"])
+            # One odd reading is not a move: the old date must have been steady, and the new one must be too.
+            rec["end_seen"], rec["end_before"] = old["end_seen"] or 0, old["end_before"]
+            if old_end and new_end and old["end_precision"] == rec.get("end_precision") == "exact":
+                near = timedelta(hours=12)
+                if abs(new_end - old_end) < near:
+                    rec["end_seen"] += 1
+                else:
+                    if not rec["end_before"] and rec["end_seen"] >= 3:
+                        rec["end_before"] = old["end_at"]
+                    rec["end_seen"] = 1
+                before = parse_iso(rec["end_before"])
+                if before and abs(new_end - before) < near:
+                    rec["end_before"], rec["end_seen"] = None, 3
+                elif before and rec["end_seen"] >= 3:
+                    if new_end > before:
+                        con.execute(
+                            "INSERT OR IGNORE INTO date_changes(ts, site_id, draw_key, title, old_end, new_end)"
+                            " VALUES(?,?,?,?,?,?)",
+                            (ts, rec["site_id"], rec["draw_key"], rec["title"], rec["end_before"], rec["end_at"]),
+                        )
+                        result["moved"] = (rec["end_before"], rec["end_at"])
+                    rec["end_before"] = None
+            # A list can go on showing a competition after its own page has said it is closed.
+            rec["shut_at"] = None if d.get("from_detail") else old["shut_at"]
             rec["first_seen"] = old["first_seen"]
             rec["first_end_at"] = old["first_end_at"] or rec.get("end_at")
         else:
@@ -628,21 +678,28 @@ def upsert_draw(d: dict[str, Any], now: datetime | None = None) -> dict[str, Any
             rec["sold"] = max(0, min(int(rec["sold"]), int(rec["total"])))
             rec["pct_sold"] = round(100 * rec["sold"] / rec["total"], 2)
         rec["last_seen"] = ts
+        if d.get("shut"):
+            rec["shut_at"] = ts
+        elif not old:
+            rec["shut_at"] = None
+        shut = parse_iso(rec["shut_at"])
+        status = "closed" if shut and now - shut < timedelta(hours=24) else "active"
         cols = [
             "draw_key", "site_id", "url", "title", "image", "category", "price", "total", "sold", "pct_sold",
             "sold_is_estimate", "end_at", "end_precision", "first_end_at", "started_at", "cash_alt",
             "prize_value", "value_source", "instant_pool", "instant_total", "instant_left",
             "instants", "instant_sold", "instants_at", "instant_odds", "reader", "max_per_user", "bundles", "postal", "draw_type", "winners", "detail_at", "first_seen",
-            "last_seen",
+            "last_seen", "shut_at", "end_seen", "end_before", "status",
         ]
+        rec["status"] = status
         vals = [rec.get(c) for c in cols]
-        defaults = {"sold_is_estimate": 0, "postal": 0, "draw_type": "main", "winners": 1}
+        defaults = {"sold_is_estimate": 0, "postal": 0, "draw_type": "main", "winners": 1, "end_seen": 1}
         vals = [defaults.get(c) if v is None and c in defaults else v for c, v in zip(cols, vals)]
         con.execute(
-            f"INSERT INTO draws({','.join(cols)}, status, missed_scans) "
-            f"VALUES({','.join('?' * len(cols))}, 'active', 0) ON CONFLICT(draw_key) DO UPDATE SET "
+            f"INSERT INTO draws({','.join(cols)}, missed_scans) "
+            f"VALUES({','.join('?' * len(cols))}, 0) ON CONFLICT(draw_key) DO UPDATE SET "
             + ",".join(f"{c}=excluded.{c}" for c in cols if c != "draw_key")
-            + ", status='active', missed_scans=0",
+            + ", missed_scans=0",
             vals,
         )
         if rec.get("sold") is not None:
@@ -686,6 +743,7 @@ def close_missing(site_id: str, seen: set[str], now: datetime | None = None) -> 
 def close_expired(now: datetime | None = None) -> None:
     cutoff = iso(now or utcnow())
     execute("UPDATE draws SET status='closed' WHERE status='active' AND end_at IS NOT NULL AND end_at < ?", (cutoff,))
+    forget_entrants()
 
 
 def set_total(draw_key: str, total: int) -> None:
@@ -865,6 +923,69 @@ def sniper_draws(window_minutes: int) -> list[dict[str, Any]]:
         "WHERE d.status='active' AND d.end_at BETWEEN ? AND ?",
         (iso(now), iso(now + timedelta(minutes=window_minutes))),
     )
+
+
+# -------------------------------------------------------------- entry lists
+def save_entrants(draw_key: str, found: dict[str, Any]) -> None:
+    execute("INSERT OR REPLACE INTO entrants(draw_key, read_at, state, place, tickets, stated, people, me) VALUES(?,?,?,?,?,?,?,?)",
+            (draw_key, iso(utcnow()), found["state"], found.get("where"), found.get("tickets"), found.get("stated"),
+             json.dumps(found.get("people") or [], ensure_ascii=False), found.get("me")))
+
+
+def entrants(draw_key: str) -> dict[str, Any] | None:
+    r = rows("SELECT * FROM entrants WHERE draw_key=?", (draw_key,))
+    return {**r[0], "people": json.loads(r[0]["people"] or "[]")} if r else None
+
+
+def forget_entrants() -> None:
+    """Delete the entry lists of draws that are over, except ones still waiting for a result to be checked against them."""
+    execute("DELETE FROM entrants WHERE draw_key NOT IN (SELECT draw_key FROM draws WHERE status='active') "
+            "AND (read_at < ? OR draw_key IN (SELECT draw_key FROM results WHERE winners != '[]') "
+            "OR draw_key NOT IN (SELECT draw_key FROM ledger WHERE outcome='pending' AND draw_key IS NOT NULL))", (iso(utcnow() - timedelta(days=14)),))
+
+
+def lists_due(now: datetime | None = None) -> list[dict[str, Any]]:
+    """Entered competitions about to close, so their entry list is read while it is nearly final."""
+    now = now or utcnow()
+    return rows("SELECT DISTINCT d.draw_key, d.site_id FROM ledger l JOIN draws d ON d.draw_key = l.draw_key LEFT JOIN entrants n ON n.draw_key = l.draw_key"
+                " WHERE l.outcome='pending' AND d.status='active' AND d.end_precision='exact' AND d.end_at BETWEEN ? AND ? AND (n.read_at IS NULL OR n.read_at < ?)"
+                " ORDER BY d.end_at", (iso(now + timedelta(minutes=2)), iso(now + timedelta(minutes=20)), iso(now - timedelta(minutes=25))))
+
+
+def results_due(now: datetime | None = None, every: bool = False) -> list[dict[str, Any]]:
+    """Entries whose draw has passed and whose winner is not known yet. Checked often at first, then less, for a fortnight."""
+    now, out = now or utcnow(), []
+    for r in rows("SELECT l.draw_key, l.site_id, l.title, COALESCE(MAX(d.url), MAX(l.url)) AS url, MAX(d.sold) AS sold, MAX(d.total) AS total, MIN(l.ts) AS entered_at, GROUP_CONCAT(l.notes, ' ') AS notes,"
+                  " COALESCE(MAX(d.end_at), MAX(l.draw_at)) AS draw_at, MAX(r.checked_at) AS checked_at, MAX(r.tries) AS tries, MAX(r.winners) AS winners"
+                  " FROM ledger l LEFT JOIN draws d ON d.draw_key = l.draw_key LEFT JOIN results r ON r.draw_key = l.draw_key"
+                  " WHERE l.outcome='pending' AND l.draw_key IS NOT NULL AND l.url IS NOT NULL GROUP BY l.draw_key"):
+        drawn, last = parse_iso(r["draw_at"]), parse_iso(r["checked_at"])
+        if not drawn or (r["winners"] or "[]") != "[]":
+            continue
+        age = now - drawn
+        if not timedelta(minutes=0 if every else 20) <= age <= timedelta(days=60 if every else 14):
+            continue
+        wait = timedelta(minutes=45) if age < timedelta(hours=6) else timedelta(hours=4) if age < timedelta(days=2) else timedelta(hours=24)
+        if every or not last or now - last >= wait or last < drawn:
+            out.append(r)
+    return out
+
+
+def save_result(draw_key: str, winners: list[dict[str, Any]] | None, place: str | None) -> None:
+    """Keep the outcome of a check. None means the site could not be read, which counts as a try."""
+    execute("INSERT INTO results(draw_key, checked_at, tries, winners, place) VALUES(?,?,1,?,?) ON CONFLICT(draw_key) DO UPDATE SET "
+            "checked_at=excluded.checked_at, tries=tries+1, winners=excluded.winners, place=excluded.place",
+            (draw_key, iso(utcnow()), json.dumps(winners or [], ensure_ascii=False), place))
+
+
+def results() -> dict[str, dict[str, Any]]:
+    return {r["draw_key"]: {**r, "winners": json.loads(r["winners"] or "[]")} for r in rows("SELECT * FROM results")}
+
+
+def my_names(site_id: str) -> list[str]:
+    """What the person is called on this site's lists: their name there if they gave one, and their usual one."""
+    names = get_settings()["my_names"]
+    return [n for n in dict.fromkeys((names.get(site_id, ""), names.get("", ""))) if n]
 
 
 # ------------------------------------------------------------------ alerts

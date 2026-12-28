@@ -22,7 +22,8 @@
       "evidence": "T&Cs: prizes are won on the draw date shown, or sooner on sell-out, whether or not tickets sell out. Clause 8.5 allows changes only for causes beyond its control.",
       "terms_url": "https://www.revcomps.com/terms-conditions",
       "verified": "2026-12-27",
-      "results_url": "https://www.revcomps.com/results"
+      "results_url": "https://www.revcomps.com/results",
+      "entry_list": false
     },
     {
       "id": "dreamcar",
@@ -46,7 +47,8 @@
       "evidence": "T&Cs: no minimum entries, closing date is not extended for lack of entries, and the draw happens regardless of entries received.",
       "terms_url": "https://dreamcargiveaways.co.uk/terms-conditions",
       "verified": "2026-12-27",
-      "results_url": "https://dreamcargiveaways.co.uk/winners"
+      "results_url": "https://dreamcargiveaways.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "sevendays",
@@ -73,7 +75,8 @@
       "guarantee": "policy",
       "evidence": "Site promises guaranteed winners regardless of sell-out, no rollovers and no extensions. T&Cs allow a date change only for circumstances beyond its control.",
       "terms_url": "https://7daysperformance.co.uk/terms-and-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "ukcc",
@@ -95,7 +98,9 @@
       "guarantee": "policy",
       "evidence": "Site promises guaranteed winners regardless of sell-out. T&Cs allow a date change only for circumstances beyond its control.",
       "terms_url": "https://ukcc.co.uk/legal/competition-terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://ukcc.co.uk/draw-results",
+      "entry_list": false
     },
     {
       "id": "luckyday",
@@ -125,7 +130,8 @@
       "evidence": "T&Cs: closing date will not be extended simply to sell more entries; no minimum entries and no cancellation for lack of entries.",
       "terms_url": "https://www.luckydaycompetitions.com/terms-and-conditions/",
       "verified": "2026-12-27",
-      "results_url": "https://www.luckydaycompetitions.com/draw-results/"
+      "results_url": "https://www.luckydaycompetitions.com/draw-results/",
+      "entry_list": false
     },
     {
       "id": "bonkers",
@@ -148,7 +154,8 @@
       "evidence": "T&Cs: no minimum entries, no extension for lack of entries, and the draw happens regardless of entries received.",
       "terms_url": "https://bonkerscompetitions.co.uk/legal/competition-terms-conditions/",
       "verified": "2026-12-27",
-      "results_url": "https://bonkerscompetitions.co.uk/draw-results/"
+      "results_url": "https://bonkerscompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "hotdraw",
@@ -174,7 +181,8 @@
       "evidence": "T&Cs: no minimum entries, no extension for lack of entries, and the draw happens regardless of entries received.",
       "terms_url": "https://www.hotdraw.co.uk/terms",
       "verified": "2026-12-27",
-      "results_url": "https://www.hotdraw.co.uk/winners"
+      "results_url": "https://www.hotdraw.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "winwink",
@@ -199,7 +207,8 @@
       "evidence": "T&Cs: the promoter will never extend a closing date in order to sell more entries.",
       "terms_url": "https://winwink.co.uk/terms",
       "verified": "2026-12-27",
-      "results_url": "https://winwink.co.uk/winners"
+      "results_url": "https://winwink.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "paragon",
@@ -224,7 +233,8 @@
       "evidence": "FAQ: all draws are guaranteed however many entries sell, never rolled over or extended, and the full prize is always drawn.",
       "terms_url": "https://www.paragoncompetitions.co.uk/faq",
       "verified": "2026-12-27",
-      "results_url": "https://www.paragoncompetitions.co.uk/draw-results/"
+      "results_url": "https://www.paragoncompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "competitionfox",
@@ -249,7 +259,8 @@
       "evidence": "T&Cs: once a guaranteed draw date is set the competition is not extended, and prizes are drawn regardless of ticket sales.",
       "terms_url": "https://www.competitionfox.com/terms-conditions/",
       "verified": "2026-12-27",
-      "results_url": "https://www.competitionfox.com/draw-results-competition-fox/"
+      "results_url": "https://www.competitionfox.com/draw-results-competition-fox/",
+      "entry_list": true
     },
     {
       "id": "bullpen",
@@ -274,7 +285,8 @@
       "evidence": "T&Cs: closing date will not be extended simply to sell more entries; no minimum entries and no cancellation for lack of entries.",
       "terms_url": "https://bullpencompetitions.com/terms",
       "verified": "2026-12-27",
-      "results_url": "https://bullpencompetitions.com/results"
+      "results_url": "https://bullpencompetitions.com/results",
+      "entry_list": true
     },
     {
       "id": "compcity",
@@ -298,7 +310,8 @@
       "evidence": "T&Cs: the closing date set at the start will not be extended; it can only move earlier on sell-out.",
       "terms_url": "https://compcitygiveaways.co.uk/terms-conditions",
       "verified": "2026-12-27",
-      "results_url": "https://compcitygiveaways.co.uk/winners"
+      "results_url": "https://compcitygiveaways.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "gamingloot",
@@ -321,7 +334,8 @@
       "evidence": "T&Cs: the closing date set at the start will not be extended; it can only move earlier on sell-out.",
       "terms_url": "https://gamingloot.co.uk/terms-conditions",
       "verified": "2026-12-27",
-      "results_url": "https://gamingloot.co.uk/winners"
+      "results_url": "https://gamingloot.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "chasethehits",
@@ -340,7 +354,8 @@
       "evidence": "Competition terms: closing dates are not extended to sell more entries.",
       "terms_url": "https://chasethehits.com/competition-terms",
       "verified": "2026-12-27",
-      "results_url": "https://chasethehits.com/winners"
+      "results_url": "https://chasethehits.com/winners",
+      "entry_list": false
     },
     {
       "id": "boony",
@@ -359,7 +374,8 @@
       "evidence": "FAQ: competitions are guaranteed unless stated otherwise, and the draw and advertised prize go ahead without a sell-out.",
       "terms_url": "https://boonycompetitions.co.uk/faqs",
       "verified": "2026-12-27",
-      "results_url": "https://boonycompetitions.co.uk/competitions/results"
+      "results_url": "https://boonycompetitions.co.uk/competitions/results",
+      "entry_list": false
     },
     {
       "id": "hobbycomps",
@@ -384,7 +400,8 @@
       "evidence": "T&Cs: no extension if the maximum number of entries is not reached.",
       "terms_url": "https://www.hobbycomps.co.uk/terms-conditions/",
       "verified": "2026-12-27",
-      "results_url": "https://www.hobbycomps.co.uk/results/"
+      "results_url": "https://www.hobbycomps.co.uk/results/",
+      "entry_list": false
     },
     {
       "id": "urbandraw",
@@ -404,7 +421,8 @@
       "evidence": "T&Cs: never extends, changes a closing date, reduces a prize or cancels because of low ticket sales.",
       "terms_url": "https://www.urbandraw.co.uk/legal/competition-terms-conditions/",
       "verified": "2026-12-27",
-      "results_url": "https://www.urbandraw.co.uk/winners/"
+      "results_url": "https://www.urbandraw.co.uk/winners/",
+      "entry_list": false
     },
     {
       "id": "winthewatch",
@@ -423,7 +441,8 @@
       "evidence": "FAQ: the draw takes place on the published date regardless of entries sold and is never postponed.",
       "terms_url": "https://winthe.watch/en/faq",
       "verified": "2026-12-27",
-      "results_url": "https://winthe.watch/en/winners"
+      "results_url": "https://winthe.watch/en/winners",
+      "entry_list": true
     },
     {
       "id": "rafflehouse",
@@ -441,7 +460,8 @@
       "guarantee": "contract",
       "evidence": "Dates and prizes are guaranteed in the T&Cs, but ticket sales are not published, so odds cannot be calculated. Kept off for that reason.",
       "terms_url": "https://rafflehouse.com/legal",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "omaze",
@@ -459,7 +479,8 @@
       "guarantee": "rejected",
       "evidence": "Guaranteed house winner, but entry numbers are not published, so odds cannot be calculated.",
       "terms_url": "https://omaze.co.uk/pages/faqs",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "llfgames",
@@ -479,7 +500,8 @@
       "guarantee": "rejected",
       "evidence": "Advertises guaranteed draws, but the T&Cs allow a 10-day extension up to three times if ticket sales fall short.",
       "terms_url": "https://llfgames.com/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "megaglitch",
@@ -501,7 +523,8 @@
       "guarantee": "rejected",
       "evidence": "T&Cs allow a draw to be extended up to four times and prohibit automated tools.",
       "terms_url": "https://www.megaglitch.co.uk/megaglitch-terms-conditions-gaming-competitions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "rafflee",
@@ -521,7 +544,8 @@
       "guarantee": "rejected",
       "evidence": "T&Cs allow a draw to be cancelled if a minimum number of tickets is not sold.",
       "terms_url": "https://rafflee.co.uk/terms-and-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "hotcomps",
@@ -543,7 +567,8 @@
       "guarantee": "rejected",
       "evidence": "Promises no extensions, but its website terms prohibit automated data extraction, so CompScout does not scan it. Worth browsing by hand.",
       "terms_url": "https://hotcomps.com/website-terms-of-use/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "click",
@@ -564,7 +589,8 @@
       "guarantee": "rejected",
       "evidence": "Advertises guaranteed draws, but its terms prohibit automated data extraction, so CompScout does not scan it. Worth browsing by hand.",
       "terms_url": "https://www.clickcompetitions.co.uk/legal/terms-and-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "mckinney",
@@ -586,7 +612,8 @@
       "guarantee": "weak",
       "evidence": "T&Cs reserve a general right to change closing dates and make no promise about low ticket sales.",
       "terms_url": "https://mckinneycompetitions.com/terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "nitrous",
@@ -612,7 +639,8 @@
       "guarantee": "weak",
       "evidence": "No statement found in the terms or FAQ about what happens when tickets do not sell out.",
       "terms_url": "https://nitrouscompetitions.com/terms",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "winnerwinner",
@@ -635,7 +663,8 @@
       "guarantee": "weak",
       "evidence": "Shows a guaranteed-draw badge, but the T&Cs reserve a general right to change closing dates.",
       "terms_url": "https://winnerwinnercompetitions.co.uk/terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "gigahertzgiveaways",
@@ -659,7 +688,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://gigahertzgiveaways.co.uk/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://gigahertzgiveaways.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "luckycharmraffles",
@@ -682,7 +713,8 @@
       "guarantee": "contract",
       "evidence": "ged by the change. Failure to sell the anticipated or maximum number of entries will not, by itself, be a reason to extend a competition closing date",
       "terms_url": "https://www.luckycharmraffles.co.uk/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "dicecompetitions",
@@ -708,7 +740,9 @@
       "guarantee": "contract",
       "evidence": "shall not, of itself, extend the Competition’s entry period or permit additional Entries after the Competition has closed",
       "terms_url": "https://dicecompetitions.co.uk/terms-and-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://dicecompetitions.co.uk/results/",
+      "entry_list": true
     },
     {
       "id": "tidetogethercompetitions",
@@ -726,7 +760,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://tidetogethercompetitions.com/legal/competition-terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://tidetogethercompetitions.com/draw-results/",
+      "entry_list": false
     },
     {
       "id": "c4competitions",
@@ -752,7 +788,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://c4competitions.co.uk/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://c4competitions.co.uk/winners/",
+      "entry_list": false
     },
     {
       "id": "brightcompetitions",
@@ -771,7 +809,8 @@
       "guarantee": "policy",
       "evidence": "do not roll over draws, do not extend draws and do not offer 70% cash alternatives of tickets sold",
       "terms_url": "https://www.brightcompetitions.co.uk/faq",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "theclassiccompetitioncom",
@@ -797,7 +836,8 @@
       "guarantee": "policy",
       "evidence": "Guaranteed draws No matter how many tickets sell",
       "terms_url": "https://theclassiccompetitioncompany.com/legal/disclaimer/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "elite",
@@ -823,7 +863,8 @@
       "verified": "2026-12-28",
       "page_data": {
         "DailyDraw": "https://elitecompetitions.co.uk/competitions/daily-draws/daily-draw"
-      }
+      },
+      "entry_list": false
     },
     {
       "id": "titanprizes",
@@ -841,7 +882,8 @@
       "guarantee": "policy",
       "evidence": "no extensions to the advertised draw date or rollovers will be applied",
       "terms_url": "https://titanprizes.com/terms-and-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "lincolnshirecompetitions",
@@ -861,7 +903,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://lincolnshire-competitions.co.uk/terms-and-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": true
     },
     {
       "id": "thegiveawaygroup",
@@ -879,7 +922,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://thegiveawaygroup.com/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://thegiveawaygroup.com/draw-results/",
+      "entry_list": false
     },
     {
       "id": "luckybucksgiveaways",
@@ -905,7 +950,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://luckybucksgiveaways.co.uk/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "kingofcomps",
@@ -928,7 +974,8 @@
       "guarantee": "contract",
       "evidence": "guaranteed draw date is announced, the draw will proceed on that date regardless of ticket sales, except in cases of severe technical disruption, in which c",
       "terms_url": "https://kingofcomps.co.uk/terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "scottishwhiskycompetitio",
@@ -946,7 +993,8 @@
       "guarantee": "contract",
       "evidence": "winner will be selected for each competition regardless of the number of tickets that are sold or if the minimum number has been hit or not",
       "terms_url": "https://scottishwhiskycompetitions.com/terms-and-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": true
     },
     {
       "id": "vannycampers",
@@ -972,7 +1020,11 @@
       "guarantee": "contract",
       "evidence": "will not extend a Promotion Period for low ticket sales and we will not change the draw date for any reason connected to ticket sales",
       "terms_url": "https://vannycampers.co.uk/pages/terms-and-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": {
+        "from": "/rounds/(\\d+)/competitions/([^/?#]+)",
+        "to": "/entry-lists/\\1/\\2"
+      }
     },
     {
       "id": "stealthcompetitions",
@@ -996,7 +1048,12 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://stealthcompetitions.co.uk/terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://stealthcompetitions.co.uk/draw-results",
+      "entry_list": {
+        "from": "/competition/([^/?#]+)",
+        "to": "/lists/\\1"
+      }
     },
     {
       "id": "ukcarptech",
@@ -1015,7 +1072,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://www.ukcarptech.com/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://www.ukcarptech.com/draw-results/",
+      "entry_list": false
     },
     {
       "id": "ultimatetoolcompetitions",
@@ -1036,7 +1095,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://www.ultimatetoolcompetitions.co.uk/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://www.ultimatetoolcompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "gamechanginggiveaways",
@@ -1060,7 +1121,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://gamechanginggiveaways.com/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "letswin",
@@ -1085,7 +1147,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://www.letswin.co.uk/terms",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "adwin",
@@ -1103,7 +1166,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://ad-win.co.uk/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://ad-win.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "hbcompetitions",
@@ -1123,7 +1188,8 @@
       "guarantee": "contract",
       "evidence": "Competitions will be drawn on the draw date stated on the Competition page and will not be rolled over or extended",
       "terms_url": "https://hbcompetitions.co.uk/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "luxuryandrarewhisky",
@@ -1141,7 +1207,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://luxuryandrarewhisky.co.uk/terms-and-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": true
     },
     {
       "id": "pitstopprizes",
@@ -1168,7 +1235,9 @@
       "guarantee": "contract",
       "evidence": "and no Competition has a reserve or minimum number of entries. 6.3 The Promoter will not extend a Competition merely to avoid awarding the advertised Prize",
       "terms_url": "https://pitstopprizes.co.uk/terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://pitstopprizes.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "vortexcompetitions",
@@ -1191,7 +1260,9 @@
       "guarantee": "contract",
       "evidence": "no minimum number of entries and the Promoter will not hold void, suspend, cancel, or amend the prize competition due to a lack of entries",
       "terms_url": "https://vortexcompetitions.com/terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://vortexcompetitions.com/draw-history",
+      "entry_list": false
     },
     {
       "id": "competitionbros",
@@ -1209,7 +1280,9 @@
       "guarantee": "contract",
       "evidence": "do not extend Closing Dates just because not enough tickets are sold unless there are exceptional circumstances similar to those listed the below in 3",
       "terms_url": "https://competitionbros.com/website-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://competitionbros.com/winners/",
+      "entry_list": false
     },
     {
       "id": "footballprizes",
@@ -1227,7 +1300,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://footballprizes.co.uk/terms-and-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "adrenalinerushcompetitio",
@@ -1250,7 +1324,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://adrenalinerushcompetitions.co.uk/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "luckylizards",
@@ -1268,7 +1343,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://luckylizards.co.uk/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://luckylizards.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "spincompetitions",
@@ -1293,7 +1370,9 @@
       "guarantee": "policy",
       "evidence": "LL of our draws are GUARANTEED, regardless of how many entries we sell. We will never roll over the competitions or extend the end date",
       "terms_url": "https://www.spincompetitions.co.uk/faq",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://www.spincompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "netadeal",
@@ -1311,7 +1390,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://www.net-a-deal.com/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://www.net-a-deal.com/draw-results/",
+      "entry_list": false
     },
     {
       "id": "lowcostcompetitions",
@@ -1329,7 +1410,9 @@
       "guarantee": "contract",
       "evidence": "prizes listed will be won regardless of ticket sales",
       "terms_url": "https://lowcostcompetitions.co.uk/terms-and-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://lowcostcompetitions.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "theprizelab",
@@ -1348,7 +1431,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://theprizelab.co.uk/terms-and-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://theprizelab.co.uk/draw-results/",
+      "entry_list": true
     },
     {
       "id": "rdcompetitions",
@@ -1368,7 +1453,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://www.rdcompetitions.co.uk/terms/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://www.rdcompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "chaotic",
@@ -1386,7 +1473,12 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://chaotic.co.uk/terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://chaotic.co.uk/draw-results",
+      "entry_list": {
+        "from": "/competition/([^/?#]+)",
+        "to": "/lists/\\1"
+      }
     },
     {
       "id": "diamondwinners",
@@ -1404,7 +1496,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://diamondwinners.co.uk/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://diamondwinners.co.uk/comp-winners/",
+      "entry_list": true
     },
     {
       "id": "theguitarmarketplace",
@@ -1422,7 +1516,9 @@
       "guarantee": "policy",
       "evidence": "no extensions, no delays. Whether sold out or not, the draw goes ahead. We’ve never extended a competition, and we never will",
       "terms_url": "https://theguitarmarketplace.com/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://theguitarmarketplace.com/past-draws/",
+      "entry_list": false
     },
     {
       "id": "sportscardcompetitions",
@@ -1440,7 +1536,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://sportscardcompetitions.co.uk/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "jammy",
@@ -1464,7 +1561,11 @@
       "guarantee": "contract",
       "evidence": "ter the Closing Date. 5.4 Unless in exceptional circumstances, the Closing Date will not be extended",
       "terms_url": "https://www.jammy.co.uk/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": {
+        "from": ".",
+        "to": "/entry-lists/?draw_id={post}"
+      }
     },
     {
       "id": "karmacompetitions",
@@ -1485,7 +1586,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://karmacompetitions.co.uk/terms-and-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://karmacompetitions.co.uk/results",
+      "entry_list": false
     },
     {
       "id": "breezecompetitions",
@@ -1505,7 +1608,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://www.breezecompetitions.com/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://www.breezecompetitions.com/draw-results/",
+      "entry_list": false
     },
     {
       "id": "thewatchdraws",
@@ -1524,7 +1629,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://twdcompetitions.com/terms",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://twdcompetitions.com/results",
+      "entry_list": false
     },
     {
       "id": "ucomps",
@@ -1549,7 +1656,8 @@
       "guarantee": "contract",
       "evidence": "prize draw, regardless of the volume of paid entries received",
       "terms_url": "https://ucomps.co.uk/policy/terms-and-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "cosmeticcompetitions",
@@ -1567,7 +1675,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://cosmeticcompetitions.co.uk/terms-and-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://cosmeticcompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "speedcompetitions",
@@ -1585,7 +1695,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://speedcompetitions.co.uk/terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://speedcompetitions.co.uk/auto-draw-results",
+      "entry_list": false
     },
     {
       "id": "guitargeargiveaway",
@@ -1603,7 +1715,9 @@
       "guarantee": "policy",
       "evidence": "draws go ahead regardless of ticket sales",
       "terms_url": "https://guitargeargiveaway.co.uk/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://guitargeargiveaway.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "thecarcompetition",
@@ -1629,7 +1743,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://thecarcompetition.co.uk/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://thecarcompetition.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "rkingscompetitions",
@@ -1655,7 +1771,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://rkingscompetitions.com/terms-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "highlandprizegiveaways",
@@ -1675,7 +1792,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://www.highlandprizegiveaways.co.uk/legal/competition-terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://www.highlandprizegiveaways.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "brickprizedraws",
@@ -1698,7 +1817,8 @@
       "guarantee": "policy",
       "evidence": "prize draws will be conducted on the advertised draw date regardless of remaining entries",
       "terms_url": "https://brickprizedraws.com/pages/how-it-works",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "winamillion",
@@ -1720,7 +1840,8 @@
       "guarantee": "contract",
       "evidence": "drawn on its published closing date, even if not all tickets have been sold",
       "terms_url": "https://winamillion.com/terms",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": false
     },
     {
       "id": "campfirecomps",
@@ -1738,7 +1859,8 @@
       "guarantee": "policy",
       "evidence": "prizes are drawn regardless of tickets sales so, if you see a prize with not many sales, get yourself some even better odds!",
       "terms_url": "https://campfirecomps.co.uk/faqs/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "entry_list": true
     },
     {
       "id": "capitalcatchcompetitions",
@@ -1756,7 +1878,9 @@
       "guarantee": "policy",
       "evidence": "do not extend any draws even if the competition only sells 1 ticket",
       "terms_url": "https://www.capitalcatchcompetitions.co.uk/legal/cookie-policy/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://www.capitalcatchcompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "carphuntergiveaways",
@@ -1775,7 +1899,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://carphuntergiveaways.co.uk/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://carphuntergiveaways.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "dreambigcompetitions",
@@ -1801,7 +1927,9 @@
       "guarantee": "policy",
       "evidence": "guaranteed winner, even if we don't sell out",
       "terms_url": "https://dreambigcompetitions.com/terms-and-conditions",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://dreambigcompetitions.com/results?tab=draw",
+      "entry_list": false
     },
     {
       "id": "caddycomps",
@@ -1819,7 +1947,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://caddycomps.com/legal/terms-conditions/",
-      "verified": "2026-12-27"
+      "verified": "2026-12-27",
+      "results_url": "https://caddycomps.com/draw-results/",
+      "entry_list": false
     },
     {
       "id": "stormcompetitions",
@@ -1837,7 +1967,9 @@
       "guarantee": "policy",
       "evidence": "We do not reduce the value of an advertised prize, cancel a draw or extend its closing date because an insufficient number of tickets have been sold.",
       "terms_url": "https://www.stormcompetitions.co.uk/code-of-practice/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.stormcompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "ptmprizes",
@@ -1856,7 +1988,9 @@
       "evidence": "not sell out prior to the end date then the winner will be chosen live on our nearest live draw date",
       "terms_url": "https://ptmprizes.co.uk/faq.htm",
       "verified": "2026-12-28",
-      "counts_on_page": true
+      "counts_on_page": true,
+      "results_url": "https://ptmprizes.co.uk/auto-draws",
+      "entry_list": false
     },
     {
       "id": "blazecompetitions",
@@ -1874,7 +2008,9 @@
       "guarantee": "contract",
       "evidence": "will not delay, extend or roll over a Draw because ticket sales are low or because a Draw has not sold out",
       "terms_url": "https://blazecompetitions.co.uk/terms-and-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://blazecompetitions.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "jollyviplounge",
@@ -1892,7 +2028,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://jollyviplounge.co.uk/terms-and-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "prizeparadise",
@@ -1910,7 +2047,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://prizeparadise.co.uk/legal/terms-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://prizeparadise.co.uk/draw-results",
+      "entry_list": false
     },
     {
       "id": "pristinecompetitions",
@@ -1928,7 +2067,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://www.pristinecompetitions.co.uk/terms-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.pristinecompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "bikelifecompetitions",
@@ -1946,7 +2087,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://bikelifecompetitions.co.uk/competition-terms/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "thepremiumtimecompany",
@@ -1964,7 +2106,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://thepremiumtimecompany.com/website-terms-of-use/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "diamonddraws",
@@ -1982,7 +2125,8 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://diamonddraws.com/terms-of-service",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": true
     },
     {
       "id": "colliecompetitions",
@@ -2000,7 +2144,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://colliecompetitions.co.uk/terms-and-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://colliecompetitions.co.uk/main-prize-results/",
+      "entry_list": true
     },
     {
       "id": "offgridprizes",
@@ -2018,7 +2164,9 @@
       "guarantee": "contract",
       "evidence": "will not extend the Closing Date simply to sell more entries",
       "terms_url": "https://offgridprizes.co.uk/terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://offgridprizes.co.uk/winners/",
+      "entry_list": false
     },
     {
       "id": "legioncomps",
@@ -2036,7 +2184,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://www.legioncomps.co.uk/terms/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.legioncomps.co.uk/winners/",
+      "entry_list": true
     },
     {
       "id": "tradeycomps",
@@ -2055,7 +2205,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://www.tradeycomps.co.uk/legal/competition-terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.tradeycomps.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "gallopinggiveaways",
@@ -2074,7 +2226,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://gallopinggiveaways.co.uk/terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://gallopinggiveaways.co.uk/comp-winners/",
+      "entry_list": true
     },
     {
       "id": "guitarsgiveaway",
@@ -2092,7 +2246,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://www.guitarsgiveaway.co.uk/legal/competition-terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.guitarsgiveaway.co.uk/draw-results",
+      "entry_list": false
     },
     {
       "id": "olympuscompetitions",
@@ -2111,7 +2267,8 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://olympuscompetitions.co.uk/terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": true
     },
     {
       "id": "winyourdreambike",
@@ -2129,7 +2286,8 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://www.winyourdreambike.co.uk/terms-and-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "raffledup",
@@ -2149,7 +2307,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://www.raffledup.com/legal/competition-terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.raffledup.com/draw-results/",
+      "entry_list": false
     },
     {
       "id": "golfgeargiveaways",
@@ -2167,7 +2327,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://golfgeargiveaways.co.uk/terms-and-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://golfgeargiveaways.co.uk/results",
+      "entry_list": false
     },
     {
       "id": "click12win",
@@ -2186,7 +2348,8 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://www.click12win.co.uk/terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "mpowercompetitions",
@@ -2204,7 +2367,8 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://mpowercompetitions.co.uk/terms-and-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "topbananacompetitions",
@@ -2223,7 +2387,8 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://topbananacompetitions.co.uk/terms-and-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "unleashedcompetitions",
@@ -2241,7 +2406,11 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://unleashed-competitions.com/terms",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": {
+        "from": "/prizes/([^/?#]+)",
+        "to": "/prizes/entry-lists/\\1"
+      }
     },
     {
       "id": "prizesgalore",
@@ -2260,7 +2429,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://prizesgalore.co.uk/terms-and-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://prizesgalore.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "glorious",
@@ -2279,7 +2450,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://www.glorious.co.uk/competition-terms-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.glorious.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "funandgames",
@@ -2297,7 +2470,8 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://fun-and-games.co.uk/terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": true
     },
     {
       "id": "dreams2reality",
@@ -2316,7 +2490,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://www.dreams2reality.co.uk/legal/competition-terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.dreams2reality.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "rafflerevolution",
@@ -2334,7 +2510,8 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://rafflerevolution.com/terms-of-service",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": true
     },
     {
       "id": "golfstarcompetitions",
@@ -2352,7 +2529,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\".",
       "terms_url": "https://golfstarcompetitions.co.uk/terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://golfstarcompetitions.co.uk/draw-results",
+      "entry_list": false
     },
     {
       "id": "assetvaultcompetitions",
@@ -2371,7 +2550,8 @@
       "guarantee": "policy",
       "evidence": "Its site: \"Every draw goes ahead on its published date — no rollovers, no extensions, no minimum ticket sales.\" The T&Cs allow date changes only for operational, technical or legal reasons.",
       "terms_url": "https://assetvaultcompetitions.co.uk/terms",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "infinitycompetitions",
@@ -2389,7 +2569,8 @@
       "guarantee": "contract",
       "evidence": "T&Cs: \"Competitions cannot be extended.\" The closing date shown will not be postponed.",
       "terms_url": "https://www.infinity-competitions.com/en/terms",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "gowinzo",
@@ -2407,7 +2588,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: each giveaway closes \"on the stated date and time\" and it \"will not extend or shorten the entry period at its discretion\".",
       "terms_url": "https://gowinzo.uk/giveaway-terms",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://gowinzo.uk/winners",
+      "entry_list": false
     },
     {
       "id": "raffio",
@@ -2425,7 +2608,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs 8.2: \"We do not extend the entry period after a competition has been published.\" Its competitions say the draw goes ahead regardless of ticket sales.",
       "terms_url": "https://www.raffio.co.uk/terms",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.raffio.co.uk/results",
+      "entry_list": false
     },
     {
       "id": "winthisnowcompetitions",
@@ -2444,7 +2629,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend the Closing Date simply to sell more entries\", and won't void or change a competition because of a lack of entries.",
       "terms_url": "https://winthisnowcompetitions.co.uk/terms-and-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://winthisnowcompetitions.co.uk/results",
+      "entry_list": false
     },
     {
       "id": "lakedistrictgiveaways",
@@ -2464,7 +2651,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: once the draw date is published, \"the draw shall take place regardless of ticket sales\".",
       "terms_url": "https://lakedistrictgiveaways.co.uk/terms-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://lakedistrictgiveaways.co.uk/winners/",
+      "entry_list": false
     },
     {
       "id": "primecourtcompetitions",
@@ -2482,7 +2671,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not extend a Competition to sell more tickets\".",
       "terms_url": "https://primecourtcompetitions.co.uk/terms-and-conditions",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://primecourtcompetitions.co.uk/winners",
+      "entry_list": false
     },
     {
       "id": "boboncomps",
@@ -2500,7 +2691,8 @@
       "guarantee": "contract",
       "evidence": "Promises not to extend a closing date to sell more tickets, but it asks automated visitors to prove they are human, so CompScout leaves it alone. Browse it by hand.",
       "terms_url": "https://boboncomps.co.uk/terms-conditions/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     },
     {
       "id": "driftcompetitions",
@@ -2519,7 +2711,9 @@
       "guarantee": "policy",
       "evidence": "FAQ: competitions are drawn on the specified date \"regardless of how many tickets are sold and will not be extended\".",
       "terms_url": "https://www.driftcompetitions.co.uk/faq/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.driftcompetitions.co.uk/draw-results/",
+      "entry_list": false
     },
     {
       "id": "coastcompetitions",
@@ -2538,7 +2732,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs: it \"will not cancel a Competition, shorten or extend it, or reduce its Prize because of low ticket sales\".",
       "terms_url": "https://www.coastcompetitions.com/terms",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://www.coastcompetitions.com/results",
+      "entry_list": false
     },
     {
       "id": "highpeakcomps",
@@ -2558,7 +2754,9 @@
       "guarantee": "contract",
       "evidence": "T&Cs 5.10: no extensions unless something beyond its control happens, and prizes are \"awarded in full regardless of the number of Entries\".",
       "terms_url": "https://highpeakcomps.co.uk/terms-and-condition",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "results_url": "https://highpeakcomps.co.uk/live-results",
+      "entry_list": false
     },
     {
       "id": "redkeycompetitions",
@@ -2577,7 +2775,8 @@
       "guarantee": "policy",
       "evidence": "Its How it works page: \"drawn regardless of ticket sales, no extensions\".",
       "terms_url": "https://redkeycompetitions.com/how-it-works/",
-      "verified": "2026-12-28"
+      "verified": "2026-12-28",
+      "entry_list": false
     }
   ]
 }
