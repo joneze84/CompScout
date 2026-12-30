@@ -241,6 +241,11 @@ def touch() -> None:
     st.session_state.edits = st.session_state.get("edits", 0) + 1
 
 
+def window_shut() -> None:
+    """New results wait while a window is open, so that they can't close it. This lets them in again."""
+    st.session_state.window = False
+
+
 def saves() -> int:
     """Changes after each save, which closes the form that was open."""
     return st.session_state.get("saves", 0)
@@ -272,6 +277,39 @@ def ago(ts: str | None) -> str:
 def local(ts: str | None, fmt: str = "%a %d %b, %H:%M") -> str:
     t = db.parse_iso(ts)
     return t.astimezone(UK).strftime(fmt) if t else "unknown"
+
+
+def draw_words(end_at: str | None, precision: str | None = "exact") -> str:
+    """When a draw is, with the date as well as the day: tonight at 8 PM, Saturday 2 January at 8 PM."""
+    end = db.parse_iso(end_at)
+    if not end:
+        return "Draw date not shown"
+    at, today = end.astimezone(UK), db.utcnow().astimezone(UK).date()
+    exact, days = precision == "exact", (at.date() - today).days
+    clock = f" at {at.hour % 12 or 12}{f':{at.minute:02d}' if at.minute else ''}\u00a0{'PM' if at.hour >= 12 else 'AM'}" if exact else ""
+    day = {0: "tonight" if at.hour >= 17 and exact else "today", 1: "tomorrow", -1: "yesterday"}.get(days)
+    past = end <= db.utcnow() if exact else days < 0
+    return ("Drawn " if past else "Draws ") + (day or (f"{at:%A} {at.day} {at:%B}" if abs(days) < 300 else f"{at.day} {at:%B %Y}")) + clock
+
+
+def when_html(end_at: str | None, precision: str | None = "exact") -> str:
+    """The draw time on a line of its own, in the same place on every card. Amber once it is close."""
+    end, exact = db.parse_iso(end_at), precision == "exact"
+    left = (end - db.utcnow()).total_seconds() / 3600 if end else None
+    today = bool(end and end.astimezone(UK).date() == db.utcnow().astimezone(UK).date())
+    over = left is not None and (left <= 0 if exact else not today and left < 0)
+    tone = "none" if left is None else "past" if over else "now" if exact and left <= 1 else "soon" if today or left <= 24 else "later"
+    rest = "" if left is None or over else time_left({"end_at": end_at, "end_precision": precision}) if exact else "no time given"
+    return f'<div class="cs-when when-{tone}"><b>🗓️ {esc(draw_words(end_at, precision))}</b>' + (f"<span>{esc(rest)}</span>" if rest else "") + "</div>"
+
+
+def next_mine() -> dict[str, Any] | None:
+    """The next draw you have a ticket in."""
+    now = db.utcnow()
+    mine = db.rows("SELECT l.title, l.draw_key, COALESCE(d.end_at, l.draw_at) AS end_at, CASE WHEN d.end_at IS NULL THEN 'day' ELSE d.end_precision END AS end_precision, SUM(l.tickets) AS tickets "
+                   "FROM ledger l LEFT JOIN draws d ON d.draw_key = l.draw_key WHERE l.outcome='pending' GROUP BY COALESCE(l.draw_key, l.id)")
+    ahead = [e for e in mine if db.parse_iso(e["end_at"]) and db.parse_iso(e["end_at"]) > now]
+    return min(ahead, key=lambda e: e["end_at"], default=None)
 
 
 def time_left(d: dict[str, Any]) -> str:
@@ -313,6 +351,9 @@ def style() -> None:
 
     def early(alpha: float) -> str:
         return f"light-dark(rgba(37,125,224,{alpha}),rgba(96,168,250,{alpha}))"
+
+    def amber(alpha: float) -> str:
+        return f"light-dark(rgba(235,140,0,{alpha}),rgba(255,176,58,{alpha}))"
     st.html(f"""<style>
     [data-testid="stStatusWidget"] {{display:none}}
     [data-testid="stDialog"], [role="dialog"], [data-testid="stPopoverBody"] {{color-scheme:{"dark" if dark() else "light"}}}
@@ -346,6 +387,12 @@ def style() -> None:
     @media (max-width:640px) {{.st-key-cats {{max-height:15rem; overflow-y:auto}} .cs-dots {{grid-template-columns:repeat(10,.72rem)}}}}
     .cs-title {{font-weight:650; font-size:1.06rem; line-height:1.3; margin:.1rem 0 .15rem; overflow-wrap:anywhere}}
     .cs-meta {{color:{c['soft']}; font-size:.86rem}}
+    .cs-when {{display:flex; flex-wrap:wrap; align-items:baseline; gap:.1rem .7rem; width:fit-content; max-width:100%; box-sizing:border-box; margin:.35rem 0 .4rem; padding:.3rem .65rem;
+               border-radius:8px; background:{c['panel']}; color:{c['text']}; font-size:.95rem; line-height:1.35; font-variant-numeric:tabular-nums}}
+    .cs-when b {{font-weight:680}} .cs-when span {{font-size:.88rem}}
+    .when-later span, .when-none, .when-past {{color:{c['soft']}}}
+    .when-soon, .when-now {{background:{amber(.13)}; color:light-dark(#8a4b00,#ffc870)}}
+    .when-now {{background:{amber(.26)}; box-shadow:inset 0 0 0 1px {amber(.75)}}}
     .cs-verdict {{font-weight:650; font-size:.95rem}}
     .cs-why {{font-size:.9rem; margin:.1rem 0 .5rem}}
     .cs-bar {{height:8px; border-radius:4px; background:{c['line']}; overflow:hidden; margin:.45rem 0 .2rem}}
@@ -465,12 +512,12 @@ def info_html(d: dict[str, Any]) -> str:
     icon = TONES[v["tone"]][0]
     seen = db.parse_iso(d["last_seen"])
     stale = f"figures from {ago(d['last_seen'])}" if seen and db.utcnow() - seen > timedelta(minutes=max(30, 2 * S["scan_minutes"])) else ""
-    bits = [f"{ICONS.get(d['category'] or '', '✨')} {d['category'] or 'Other'}", opt.when_text(d["end_at"], d["end_precision"]), time_left(d), stale]
+    bits = [f"{ICONS.get(d['category'] or '', '✨')} {d['category'] or 'Other'}", stale]
     glow = v["tone"] in GLOW
     out = [site_html(d["site"])]
     if glow:
         out.append(f'<div class="cs-badge badge-{v["tone"]}">{icon} {esc(v["label"])}</div>')
-    out.append(f'<div class="cs-title">{esc(d["title"])}</div><div class="cs-meta">{esc(" · ".join(b for b in bits if b))}</div>')
+    out.append(f'<div class="cs-title">{esc(d["title"])}</div>{when_html(d["end_at"], d["end_precision"])}<div class="cs-meta">{esc(" · ".join(b for b in bits if b))}</div>')
     if d["pct_sold"] is not None or d["sold"] is not None:
         pct = min(100.0, d["pct_sold"] or 0)
         text = f"{pct:.0f}% sold"
@@ -615,7 +662,7 @@ def tile(d: dict[str, Any], where: str, big: str, small: str) -> None:
     most = f" Max {limit(d):,} ticket{'s' * (limit(d) != 1)} each." if limit(d) else ""
     with st.container(border=True, height="stretch", key=f"tile-{tone}-{where}-{d['draw_key']}"):
         st.html(f'{picture(d)}<div style="margin-top:.6rem">{site_html(d["site"], True)}</div><div class="cs-title cs-two">{esc(d["title"])}</div>'
-                f'<div class="cs-big">{both(big)}</div><div class="cs-meta">{esc(small.rstrip("."))}.{most}</div>')
+                f'{when_html(d["end_at"], d["end_precision"])}<div class="cs-big">{both(big)}</div><div class="cs-meta">{esc(small.rstrip("."))}.{most}</div>')
         if st.button("What are my chances?", key=f"tc-{where}-{d['draw_key']}", width="stretch", icon=":material/calculate:"):
             calculator(d)
         st.link_button("Open competition", d["url"], width="stretch", icon=":material/open_in_new:")
@@ -624,16 +671,16 @@ def tile(d: dict[str, Any], where: str, big: str, small: str) -> None:
 # ======================================================================
 # The ticket calculator
 # ======================================================================
-@st.dialog("What are my chances?", width="large", icon=":material/calculate:")
+@st.dialog("What are my chances?", width="large", icon=":material/calculate:", on_dismiss=window_shut)
 def calculator(d: dict[str, Any]) -> None:
     """Pick a number of tickets and see what they do for the main prize and the instant wins."""
+    st.session_state.window = True
     d = next((x for x in draws() if x["draw_key"] == d["draw_key"]), d)  # the newest figures, if they changed while this was open
     key, inst, price = d["draw_key"], d.get("inst"), d["price"]
     pic, info = st.columns([1, 4], gap="medium", vertical_alignment="center")
     pic.html(picture(d))
-    bits = [opt.when_text(d["end_at"], d["end_precision"]), time_left(d), f"{d['pct_sold']:.0f}% sold" if d["pct_sold"] is not None else "",
-            f"max {limit(d):,} per person" if limit(d) else ""]
-    info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div><div class="cs-meta">{esc(" · ".join(b for b in bits if b))}</div>')
+    bits = [f"{d['pct_sold']:.0f}% sold" if d["pct_sold"] is not None else "", f"max {limit(d):,} per person" if limit(d) else ""]
+    info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div>{when_html(d["end_at"], d["end_precision"])}<div class="cs-meta">{esc(" · ".join(b for b in bits if b))}</div>')
     if price is None or not (d["scorable"] or inst or d["total"]):
         st.info("There aren't enough figures yet to work out odds. " + d["verdict"]["why"], icon=":material/help:")
         refresh_one(d)
@@ -745,10 +792,11 @@ def calculator(d: dict[str, Any]) -> None:
 # ======================================================================
 # Who else is in the draw
 # ======================================================================
-@st.dialog("Who else is in?", width="large", icon=":material/groups:")
+@st.dialog("Who else is in?", width="large", icon=":material/groups:", on_dismiss=window_shut)
 def who_else(d: dict[str, Any]) -> None:
-    info = [opt.when_text(d["end_at"], d["end_precision"]), time_left(d), f"max {limit(d):,} per person" if limit(d) else ""]
-    st.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div><div class="cs-meta">{esc(" · ".join(b for b in info if b))}</div>')
+    st.session_state.window = True
+    most = f"max {limit(d):,} per person" if limit(d) else ""
+    st.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div>{when_html(d["end_at"], d["end_precision"])}<div class="cs-meta">{esc(most)}</div>')
     crowd(d)
 
 
@@ -945,9 +993,10 @@ def free_queue(live: list[dict[str, Any]]) -> list[dict[str, Any]]:
                   key=lambda d: d["hours_left"] if d["hours_left"] is not None else 9e9)
 
 
-@st.dialog("Enter the free ones", width="medium", icon=":material/bolt:", on_dismiss="rerun")
+@st.dialog("Enter the free ones", width="medium", icon=":material/bolt:", on_dismiss=window_shut)
 def free_run() -> None:
     """One free competition at a time: open it, enter it on the site, mark it and move on."""
+    st.session_state.window = True
     state = st.session_state.free_run
 
     def mark(d: dict[str, Any], n: int) -> None:
@@ -966,9 +1015,9 @@ def free_run() -> None:
         d = todo[0]
         pic, info = st.columns([1, 2.2], gap="medium")
         pic.html(picture(d))
-        bits = [f"{opt.money(d['value'])} prize" if d["value"] else "", opt.when_text(d["end_at"], d["end_precision"]),
+        bits = [f"{opt.money(d['value'])} prize" if d["value"] else "",
                 f"about {odds(d['final_prob'])} per entry" if d["final_prob"] else ""]
-        info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div><div class="cs-meta">{esc(" · ".join(b for b in bits if b))}</div>')
+        info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div>{when_html(d["end_at"], d["end_precision"])}<div class="cs-meta">{esc(" · ".join(b for b in bits if b))}</div>')
         if CONDITION.search(d["title"]):
             info.caption("The title mentions a condition, so check you qualify.")
         most = d["max_per_user"] or 100
@@ -1022,7 +1071,12 @@ def more_detail(d: dict[str, Any], key: str) -> None:
                          f"{odds(m['prob'])}, {'gains' if m['profit'] >= 0 else 'loses'} {opt.money(abs(m['profit']))} on average.")
         lines.append({"high": "**Confidence:** high, the draw is close.", "medium": "**Confidence:** medium.",
                       "low": "**Confidence:** low. It is early, and many tickets tend to sell late."}[d["confidence"]])
-        if not d["usual_known"] and d["confidence"] != "high":
+        if d["hours_left"] is not None and d["hours_left"] <= 2:
+            n = d["rush_from"]
+            lines.append("**Sales forecast:** goes by how fast this comp is selling and the last-hour rush "
+                         + (f"in {n} of this site's finished draws." if n > 1 else "in this site's one finished draw so far, and at other sites."
+                            if n else "at other sites. It learns this site's own from each draw it sees selling right up to the close."))
+        elif not d["usual_known"]:
             lines.append("**Sales forecast:** a starting guess that draws finish about 75% full. It switches to this site's own results after five finished draws.")
     if d["bundles"]:
         lines.append("**Bundles:** " + ", ".join(f"{t['qty']:,} for {opt.money(t['qty'] * t['unit'])}" for t in d["bundles"][:4]))
@@ -1173,9 +1227,10 @@ def plan_matches(kinds: list[str], spend: float, hours: int, floor: float) -> No
     st.session_state.update(bb=max(1.0, spend), bf=max(5.0, floor), bh=min(720, hours), bk=kinds)
 
 
-@st.dialog("Help me choose", width="large", icon=":material/explore:")
+@st.dialog("Help me choose", width="large", icon=":material/explore:", on_dismiss=window_shut)
 def helper() -> None:
     """A few questions, then the competitions that fit best."""
+    st.session_state.window = True
     wanted = st.pills("1. What would you like to win? Pick as many as you like, or none for anything.", list(WISHES), selection_mode="multi", key="h-kinds")
     words = st.text_input("Or type a prize", placeholder="PS5, Rolex, caravan…", key="h-words")
     a, b = st.columns(2)
@@ -1210,12 +1265,12 @@ def helper() -> None:
     st.markdown(f"**{fit}.**{shown}")
     for r in best:
         d, n = r["draw"], r["tickets"]
-        about_it = " · ".join(x for x in (f"{opt.money(d['value'])} prize" if d["value"] else "", opt.when_text(d["end_at"], d["end_precision"])) if x)
+        about_it = f"{opt.money(d['value'])} prize" if d["value"] else ""
         count = f"{n:,} ticket{'s' * (n != 1)}" + (f" for {opt.money(r['cost'])}" if spend else "")
         with st.container(border=True, key=f"card-{d['verdict']['tone']}-help-{d['draw_key']}"):
             pic, info, act = st.columns([.9, 2.6, 1.7], gap="medium", vertical_alignment="center")
             pic.html(picture(d))
-            info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div><div class="cs-meta">{esc(about_it)}</div>')
+            info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div>{when_html(d["end_at"], d["end_precision"])}<div class="cs-meta">{esc(about_it)}</div>')
             act.html(f'<div class="cs-pick">{"What it buys" if spend else "Free entries allowed"}<b>{esc(count)}</b>{esc(odds(r["prob"]))} for the main prize</div>')
             act.link_button("Open competition", d["url"], width="stretch", icon=":material/open_in_new:")
     x, y = st.columns(2)
@@ -1263,8 +1318,9 @@ def hot_deals(live: list[dict[str, Any]], good: list[dict[str, Any]]) -> None:
         for n, (col, d) in enumerate(zip(st.columns(3), hot)):
             v = d["verdict"]
             with col.container(border=True, height="stretch", key=f"hot-{v['tone']}-{n}"):
+                about = opt.callout(d).replace(opt.when_text(d["end_at"], d["end_precision"]) + ", ", "", 1)  # it has its own line here
                 st.html(f'{picture(d)}<div style="margin-top:.7rem">{site_html(d["site"])}</div><div class="cs-badge badge-{v["tone"]}">{TONES[v["tone"]][0]} {esc(v["label"])}</div>'
-                        f'<div class="cs-title">{esc(d["title"])}</div><p style="font-size:.95rem;margin:.5rem 0">{esc(opt.callout(d))}</p>{pick_html(d, cap=True)}')
+                        f'<div class="cs-title">{esc(d["title"])}</div>{when_html(d["end_at"], d["end_precision"])}<p style="font-size:.95rem;margin:.5rem 0">{esc(about)}</p>{pick_html(d, cap=True)}')
                 if st.button("What are my chances?", key=f"hc-{n}", width="stretch", type="primary", icon=":material/calculate:"):
                     calculator(d)
                 st.link_button("Open competition", d["url"], width="stretch", icon=":material/open_in_new:")
@@ -1411,7 +1467,7 @@ def shelves(live: list[dict[str, Any]]) -> list[tuple[str, str, list[tuple[dict[
         ("Life-changers", "Prizes worth £10,000 or more with the smallest crowds.",
          [main(d) for d in sorted((d for d in cheap if (d["value"] or 0) >= 10_000), key=lambda d: -d["final_prob"])]),
         ("Last minute and half empty", "Closing within 3 hours with under half the tickets sold.",
-         [(d, headline(d)[0], f"with one ticket, {time_left(d)}, prize {opt.money(d['value'])}. {headline(d)[1]}") for d in sorted(
+         [(d, headline(d)[0], f"with one ticket, prize {opt.money(d['value'])}. {headline(d)[1]}") for d in sorted(
              (d for d in cheap if d["hours_left"] <= 3 and (d["pct_sold"] or 100) < 50 and d["value"]), key=lambda d: -(d["ev_ratio"] or 0))]),
         ("Best instant wins", "Chance per ticket of instant cash or a real prize, leaving out site credit, by what that chance costs.",
          [(d, odds(d["inst"]["real"]), f"{opt.money(d['price'])} a ticket. {instant_line(d)}") for d in sorted(
@@ -1534,13 +1590,13 @@ def page_finder() -> None:
         st.markdown("**Side by side**")
         st.caption("Chances are based on the tickets sold so far, shown under Sold, and change at every check. The best for your money by the close comes first, because a new competition looks better today than it will at the end.")
         st.dataframe(pd.DataFrame([{
-            "Picture": d["image"], "Competition": d["title"], "Site": d["site"], "Ticket": d["price"], "One ticket": headline(d)[0],
-            "About £10 of tickets": ten_text(d), "The same by the close": odds((opt.spend_on(d) or {}).get("close")), "Prize": d["value"], "Sold": d["pct_sold"] or 0, "Closes": db.parse_iso(d["end_at"]).astimezone(UK) if d["end_at"] else None,
+            "Picture": d["image"], "Competition": d["title"], "Site": d["site"], "Draw": db.parse_iso(d["end_at"]).astimezone(UK) if d["end_at"] else None, "Ticket": d["price"], "One ticket": headline(d)[0],
+            "About £10 of tickets": ten_text(d), "The same by the close": odds((opt.spend_on(d) or {}).get("close")), "Prize": d["value"], "Sold": d["pct_sold"] or 0,
             "Link": d["url"]} for d in sorted(scored, key=lambda d: opt.percent_cost(d))]), hide_index=True, width="stretch", row_height=48, column_config={
                 "Picture": st.column_config.ImageColumn(width="small"), "Competition": st.column_config.TextColumn(width="medium"),
                 "Ticket": st.column_config.NumberColumn(format="£%.2f"),
                 "Prize": st.column_config.NumberColumn(format="£%.0f"), "Sold": st.column_config.ProgressColumn(format="%.0f%%", min_value=0, max_value=100),
-                "Closes": st.column_config.DatetimeColumn(format="ddd D MMM, HH:mm"), "Link": st.column_config.LinkColumn(display_text="Open")})
+                "Draw": st.column_config.DatetimeColumn(format="ddd D MMM, HH:mm"), "Link": st.column_config.LinkColumn(display_text="Open")})
     if main:
         if fresh:
             st.caption(f"{sum(d['draw_key'] in fresh for d in main)} of these are new since you last looked.")
@@ -1586,8 +1642,8 @@ def plan_row(r: dict[str, Any]) -> None:
         pic.html(picture(d))
         prize = f"{opt.money(d['value'])} prize" if d["value"] else ""
         wins = f"{r['instants']:,.0f} instant prize{'s' * (r['instants'] != 1)} count too" if r["instants"] else ""
-        info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div>'
-                  f'<div class="cs-meta">{esc(" · ".join(x for x in (prize, wins, opt.when_text(d["end_at"], d["end_precision"])) if x))}</div>')
+        info.html(f'{site_html(d["site"])}<div class="cs-title">{esc(d["title"])}</div>{when_html(d["end_at"], d["end_precision"])}'
+                  f'<div class="cs-meta">{esc(" · ".join(x for x in (prize, wins) if x))}</div>')
         buy.html(f'<div class="cs-pick">Buy<b>{n:,} ticket{"s" * (n != 1)} for {esc(opt.money(r["cost"]))}</b>{esc(odds(r["prob"]))} on this one</div>')
         act.link_button("Open competition", d["url"], width="stretch", icon=":material/open_in_new:")
         act.button("Swap it", key=f"swap-{d['draw_key']}", width="stretch", icon=":material/swap_horiz:", on_click=leave_out, args=(d["draw_key"],),
@@ -1730,7 +1786,10 @@ def site_detail(s: dict[str, Any]) -> None:
     won = entry_lists.summary(db.past_draws(s["id"]))
     facts = [("live competitions", str(len(items))), ("stand out on the figures", str(sum(d["verdict"]["tone"] in ("good", "early") for d in items)))]
     if fill:
-        facts.append((f"of tickets usually sold by the close, from {fill['n']} finished draws", f"{fill['median']:.0%}"))
+        facts.append((f"of tickets usually sold by the close, from {fill['n']} finished draw{'s' * (fill['n'] != 1)}", f"{fill['median']:.0%}"))
+    rush = opt.late_rush().get(s["id"])
+    if rush:
+        facts.append((f"more tickets sold in the last hour, from {rush['n']} finished draw{'s' * (rush['n'] != 1)}", f"{rush['seen']:.0%}"))
     if won:
         facts.append((f"tickets held by a typical winner, from {won['draws']} draws", f"{won['median']:,.0f}"))
     kpis(facts)
@@ -1763,8 +1822,8 @@ def totals_wanted(missing: list[dict[str, Any]]) -> None:
         typed: dict[str, int] = {}
         for d in sorted(missing, key=lambda d: d["end_at"] or "9"):
             name, link, box, paste = st.columns([3, 1, 1.5, 1.3], vertical_alignment="center")
-            name.html(f'<div class="cs-title">{esc(d["title"])}</div><div class="cs-meta">{d["pct_sold"]:.0f}% sold · {esc(opt.money(d["price"]))} a ticket · '
-                      f'{esc(opt.when_text(d["end_at"], d["end_precision"]))}</div>')
+            name.html(f'<div class="cs-title">{esc(d["title"])}</div>{when_html(d["end_at"], d["end_precision"])}'
+                      f'<div class="cs-meta">{d["pct_sold"]:.0f}% sold · {esc(opt.money(d["price"]))} a ticket</div>')
             link.link_button("Open", d["url"], width="stretch", icon=":material/open_in_new:")
             typed[d["draw_key"]] = int(box.number_input("Maximum entries", 0, 1_000_000_000, 0, step=1000, key=f"tw-{d['draw_key']}", label_visibility="collapsed"))
             with paste.popover("Paste page", width="stretch", icon=":material/content_paste:", key=f"twp-{d['draw_key']}-{saves()}",
@@ -1784,6 +1843,10 @@ def totals_wanted(missing: list[dict[str, Any]]) -> None:
 def page_entries() -> None:
     st.title("My entries")
     entries, outcomes = db.ledger(), db.results()
+    newest = {d["draw_key"]: d["end_at"] for d in db.rows("SELECT draw_key, end_at FROM draws WHERE end_at IS NOT NULL AND draw_key IN (SELECT draw_key FROM ledger WHERE outcome='pending')")}
+    for e in entries:  # a site can move a draw after you've entered, so go by its newest date
+        if e["outcome"] == "pending":
+            e["draw_at"] = newest.get(e["draw_key"]) or e["draw_at"]
     if not entries:
         st.info("Nothing here yet. Press “I've entered” on any competition you enter. CompScout then checks its result after the draw and tells you who won, how many tickets they seem to have had, "
                 "and whether it looks like you.", icon=":material/edit_note:")
@@ -1801,7 +1864,7 @@ def page_entries() -> None:
             st.write(f"**Luck so far:** with these same tickets over {lucky['draws']} finished draws, you have been {luck_text}.")
         now = db.iso(db.utcnow()) or ""
         due = [e for e in entries if e["outcome"] == "pending" and e["draw_at"] and e["draw_at"] <= now]
-        waiting = [e for e in entries if e["outcome"] == "pending" and e not in due]
+        waiting = sorted((e for e in entries if e["outcome"] == "pending" and e not in due), key=lambda e: e["draw_at"] or "9")
         done = [e for e in entries if e["outcome"] != "pending"]
         st.caption("Press Check my odds to read a competition again right now. After its draw, CompScout looks up the result. Add your name on each site, or your ticket numbers, and it can tell you if the winner looks like you.")
         looking = [e for e in due if e["draw_key"] and not (outcomes.get(e["draw_key"]) or {}).get("winners")]
@@ -1972,8 +2035,9 @@ def entry_row(e: dict[str, Any], found: dict[str, Any] | None = None, only: bool
         if e["winnings"] and e["outcome"] != "won":
             result = f"Instant win of {opt.money(e['winnings'])}" + (", no main prize" if e["outcome"] == "lost" else "")
         tone = "good" if e["winnings"] else "bad"
-        info.html(f'<div class="cs-title">{esc(e["title"])}</div><div class="cs-meta">{esc((site["name"] + " · ") if site else "")}'
-                  f'{e["tickets"]:,} ticket{"s" * (e["tickets"] != 1)} · {esc(paid)}{esc(chance)} · {esc(local(e["draw_at"], "draw %a %d %b %Y") if e["draw_at"] else "draw date not shown")}</div>'
+        dated = source[0] if source and source[0]["end_at"] else {"end_at": e["draw_at"], "end_precision": "exact" if e["draw_key"] else "day"}
+        info.html(f'<div class="cs-title">{esc(e["title"])}</div>{when_html(dated["end_at"], dated["end_precision"])}<div class="cs-meta">{esc((site["name"] + " · ") if site else "")}'
+                  f'{e["tickets"]:,} ticket{"s" * (e["tickets"] != 1)} · {esc(paid)}{esc(chance)}</div>'
                   + (f'<div class="cs-meta">🎫 {esc(e["notes"])}</div>' if e["notes"] else "")
                   + (f'<div class="cs-verdict tone-{tone}">{esc(result)}</div>' if result else "") + (my_odds_html(live) if live else '<div class="cs-meta">Tickets are no longer on sale, so your odds won\'t change now.</div>' if shut else "") + outcome_html(e, found, site))
         with act:
@@ -2276,7 +2340,7 @@ def page_settings() -> None:
         a, b, c = st.columns(3)
         new |= {
             "scan_minutes": a.number_input("Full check every (minutes)", 10, 240, int(S["scan_minutes"]), help="Checking too often can get you blocked by sites."),
-            "sniper_minutes": b.number_input("Watched draws in their last hour, every (minutes)", 2, 30, int(S["sniper_minutes"])),
+            "sniper_minutes": b.number_input("Draws you're in or watching, in their last hour, every (minutes)", 2, 30, int(S["sniper_minutes"])),
             "detail_pages_per_site": c.number_input("Competition pages opened per site, per check", 0, 25, int(S["detail_pages_per_site"])),
         }
         st.subheader("Postage")
@@ -2356,11 +2420,13 @@ def thanks_code(where: str) -> bool:
 
 
 def coffee_later() -> None:
+    window_shut()
     st.session_state.pop("coffee", None)
 
 
 @st.dialog("CompScout runs on coffee", width="small", icon=":material/local_cafe:", on_dismiss=coffee_later)
 def coffee_note() -> None:
+    st.session_state.window = True
     why, hour = st.session_state.coffee, datetime.now().hour
     if why == "win":
         st.write("**Congratulations on your win!** If CompScout helped you find it, you could buy me a coffee to celebrate.")
@@ -2471,9 +2537,12 @@ def live_status() -> None:
         st.write(f"Next check in **{gap // 60}:{gap % 60:02d}**")
         sniping = db.sniper_draws(int(s["sniper_window_minutes"]))
         if sniping:
-            st.caption(f"Checking {len(sniping)} watched draw{'s' * (len(sniping) != 1)} every {s['sniper_minutes']} minutes")
+            st.caption(f"Checking {len(sniping)} draw{'s' * (len(sniping) != 1)} you're in or watching every {s['sniper_minutes']} minutes")
     else:
         st.write("Automatic checks are off.")
+    mine = next_mine()
+    if mine:
+        st.html(f'<div class="cs-meta" style="margin-top:.4rem">Your next draw</div><div class="cs-title cs-two" style="font-size:.95rem;min-height:0">{esc(mine["title"])}</div>{when_html(mine["end_at"], mine["end_precision"])}')
     last = db.last_job("scan", complete=True)
     if last:
         st.caption(f"Last full check: {ago(last['finished'])}")
@@ -2484,7 +2553,7 @@ def live_status() -> None:
     expired = bool(expiry and expiry <= (db.iso(db.utcnow()) or ""))
     if st.session_state.get("seen_sig") is None:
         st.session_state.seen_sig = now_sig
-    elif st.session_state.seen_sig != now_sig or expired:
+    elif (st.session_state.seen_sig != now_sig or expired) and not st.session_state.get("window"):  # it would close the window being read
         st.session_state.seen_sig = now_sig
         st.session_state.next_expiry = None
         if first_run:
@@ -2495,7 +2564,7 @@ def live_status() -> None:
 @st.fragment(run_every=2)
 def progress_of(kind: str, text: str) -> None:
     """Follow a background job, then reload the page to show what it found."""
-    if not monitor().busy(kind):
+    if not monitor().busy(kind) and not st.session_state.get("window"):
         st.rerun(scope="app")
     job = db.current_job(kind)
     total = (job or {}).get("total") or 0
@@ -2528,7 +2597,7 @@ def closing() -> None:
 def sidebar() -> None:
     with st.sidebar:
         st.toggle("Live Monitor", bool(S["live_mode"]), key="live", on_change=remember, args=("live_mode", "live"),
-                  help=f"Checks every site every {S['scan_minutes']} minutes, and watched draws every {S['sniper_minutes']} minutes in their last hour.")
+                  help=f"Checks every site every {S['scan_minutes']} minutes, and draws you're in or watching every {S['sniper_minutes']} minutes near the end.")
         live_status()
         busy = monitor().busy("scan")
         if st.button("Refresh now", icon=":material/refresh:", width="stretch", disabled=busy):
@@ -2554,6 +2623,8 @@ COFFEE_PAGE = "https://buymeacoffee.com/compscout"
 COFFEE_GAP = 4  # hours between the day's first reminder and its second
 THANKS = {"6fb0003377f6b334f0896e82b0dfc0b7f352ce6724e22ce8e4869ea43cc58d25"}  # fingerprints of the thank-you codes; add another here to give out a new one
 S: dict[str, Any] = db.get_settings()
+# A fresh page has the newest results, so nothing is waiting to reload it: a reload now would lose the click that started this run.
+st.session_state.update(window=False, seen_sig=None, next_expiry=None)
 monitor()
 style()
 PAGES = {

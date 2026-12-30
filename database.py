@@ -861,11 +861,11 @@ def snapshots_for(keys: Iterable[str]) -> dict[str, list[dict[str, Any]]]:
 
 
 def closed_draws_with_history() -> list[dict[str, Any]]:
-    """Finished draws whose last snapshot was taken close to the draw itself."""
+    """Finished draws whose sales were read in the last 15 minutes, so the figure held is the real final one."""
     out = []
     for d in rows("SELECT * FROM draws WHERE status='closed' AND end_at IS NOT NULL AND total > 0 AND sold IS NOT NULL"):
-        end, last = parse_iso(d["end_at"]), parse_iso(d["last_seen"])
-        if end and last and end - last <= timedelta(minutes=75):
+        end, last = parse_iso(d["end_at"]), parse_iso(d["sold_at"] or d["last_seen"])
+        if end and last and end - last <= timedelta(minutes=15):
             out.append(d)
     return out
 
@@ -925,10 +925,11 @@ def set_watch(draw_key: str, on: bool) -> None:
 
 
 def sniper_draws(window_minutes: int) -> list[dict[str, Any]]:
+    """Draws closing soon that you are watching or have entered."""
     now = utcnow()
     return rows(
-        "SELECT d.* FROM draws d JOIN watchlist w USING(draw_key) "
-        "WHERE d.status='active' AND d.end_at BETWEEN ? AND ?",
+        "SELECT * FROM draws WHERE status='active' AND end_at BETWEEN ? AND ? AND (draw_key IN (SELECT draw_key FROM watchlist) "
+        "OR draw_key IN (SELECT draw_key FROM ledger WHERE outcome='pending' AND draw_key IS NOT NULL)) ORDER BY end_at",
         (iso(now), iso(now + timedelta(minutes=window_minutes))),
     )
 
@@ -938,6 +939,22 @@ def save_entrants(draw_key: str, found: dict[str, Any]) -> None:
     execute("INSERT OR REPLACE INTO entrants(draw_key, read_at, state, place, tickets, stated, people, me) VALUES(?,?,?,?,?,?,?,?)",
             (draw_key, iso(utcnow()), found["state"], found.get("where"), found.get("tickets"), found.get("stated"),
              json.dumps(found.get("people") or [], ensure_ascii=False), found.get("me")))
+    if found["state"] == "all" and found.get("tickets"):
+        sold_from_list(draw_key, int(found["tickets"]), utcnow())
+
+
+def sold_from_list(draw_key: str, tickets: int, read: datetime) -> None:
+    """A full entry list also says how many have sold. Some sites stop showing the count once a competition sells out."""
+    d = next(iter(rows("SELECT * FROM draws WHERE draw_key=? AND status='active'", (draw_key,))), None)
+    if not d or not d["total"] or not (d["sold"] or 0) < tickets <= d["total"]:
+        return
+    last = parse_iso(d["sold_at"] or d["last_seen"])
+    if tickets < d["total"] and last and read - last < timedelta(minutes=10):
+        return  # the site's own figure is just as new
+    execute("UPDATE draws SET sold=?, pct_sold=?, sold_is_estimate=0, sold_at=? WHERE draw_key=?",
+            (tickets, 100 * tickets / d["total"], iso(read), draw_key))
+    execute("INSERT INTO snapshots(draw_key, ts, sold, total, price, estimated) VALUES(?,?,?,?,?,0)",
+            (draw_key, iso(read), tickets, d["total"], d["price"]))
 
 
 def entrants(draw_key: str) -> dict[str, Any] | None:

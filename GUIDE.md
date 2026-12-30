@@ -31,8 +31,10 @@ CompScout reads the live figures from over 100 UK prize competition sites, works
 - **Estimated return: £1.36 per £1 spent.** What comes back on average over many draws like this one. Above £1 is good value, and most comps are well below it.
 - **What £10 gets you.** Your chance of the main prize if you spent about £10 on that comp, which makes a 10p comp and a £5 comp easy to compare. It's an example, not an amount you have to spend.
 - **Based on 32% of tickets sold so far.** Odds on the small cards and in the comparison table use the tickets sold when the site was last checked, and change at every check. They look their best early on, so the likely figure by the close is given as well, and lists are put in order of that one.
+- **More tickets sold in the last hour.** Each site's page shows how much its comps tend to sell right at the end. CompScout learns this from every draw it sees close, so leave it running when you can. In a comp's last two hours, the likely odds by the close use it together with how fast that comp is selling.
 - **Most per person.** The most tickets the site lets one person buy, when it has a limit.
 - **Who else is in?** Reads that comp's own entry list and shows who has the most tickets and where you come. Having the most tickets doesn't change your odds, which depend only on how many you hold and how many are sold. It does mean nobody else in the draw has a better chance than you.
+- **Draw time.** The line under each title says when the draw is and how long is left. If the site gives a date but no time, it says so. It turns amber within a day of the draw, and a stronger amber in the last hour. The next draw you have a ticket in is always shown in the side panel.
 - **% sold.** The emptier a draw is when it closes, the better your odds.
 
 ## What each page is for

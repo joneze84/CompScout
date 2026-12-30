@@ -128,9 +128,9 @@ def stall_state(v: dict[str, Any], draw: dict[str, Any]) -> str:
     return "stalling" if ratio <= 0.35 else "surging" if ratio >= 2.5 else ""
 
 
-# Sales in the last hour or so ran about 3% above the steady curve. This is the median of 18 draws watched
-# on 27 December 2026 at four sites, 11 of them at one site and with a wide spread, so it is only a small nudge.
-LATE_RUSH = 0.03
+# How much sales grow in each of the last hours: the middle of 10 sites whose draws were watched right up to the
+# close on 27 and 28 December 2026. Sites differ a lot, from nothing to 60%, so each one's own draws soon take over.
+LATE_PER_HOUR = 0.07
 
 
 def sold_share(hours: float, half: float = HALF_HOURS) -> float:
@@ -138,10 +138,33 @@ def sold_share(hours: float, half: float = HALF_HOURS) -> float:
     return 1 / (1 + max(0.0, hours) / half)
 
 
-def closing_pace() -> dict[str, float]:
+def late_rush(closed: list[dict[str, Any]] | None = None,
+              snaps: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, dict[str, float]]:
+    """Learn, per site, how much sales grow per hour at the very end: {site: {seen, rate, n}}.
+
+    `seen` is the middle of the site's own draws. `rate` is the one to predict with: it starts from what
+    most sites do and moves to the site's own figure as more of its draws are watched to the close.
+    """
+    closed = db.closed_draws_with_history() if closed is None else closed
+    snaps = db.snapshots_for([d["draw_key"] for d in closed]) if snaps is None else snaps
+    found: dict[str, list[float]] = {}
+    for d in closed:
+        end, near = db.parse_iso(d["end_at"]), []
+        for s in snaps[d["draw_key"]]:
+            hours = (end - (db.parse_iso(s["ts"]) or end)).total_seconds() / 3600 if end else 0
+            if 0.4 <= hours <= 2 and s["sold"] and s["sold"] < 0.98 * d["total"]:  # a sold-out draw has no more to sell
+                near.append((abs(hours - 1), max(0.0, d["sold"] / s["sold"] - 1) / hours))
+        if near:
+            found.setdefault(d["site_id"], []).append(min(near)[1])
+    return {site: {"seen": statistics.median(v), "n": len(v),
+                   "rate": (len(v) * statistics.median(v) + 2 * LATE_PER_HOUR) / (len(v) + 2)} for site, v in found.items()}
+
+
+def closing_pace(closed: list[dict[str, Any]] | None = None,
+                 snaps: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, float]:
     """Learn, per site, how many hours before the close half the sales were made."""
-    closed = db.closed_draws_with_history()
-    snaps = db.snapshots_for([d["draw_key"] for d in closed])
+    closed = db.closed_draws_with_history() if closed is None else closed
+    snaps = db.snapshots_for([d["draw_key"] for d in closed]) if snaps is None else snaps
     found: dict[str, list[float]] = {}
     for d in closed:
         end = db.parse_iso(d["end_at"])
@@ -157,12 +180,13 @@ def closing_pace() -> dict[str, float]:
 
 
 def project_final(d: dict[str, Any], v: dict[str, Any], now: datetime, fill: dict[str, float] | None = None,
-                  half: float = HALF_HOURS) -> tuple[float, str]:
+                  half: float = HALF_HOURS, rush: float = LATE_PER_HOUR) -> tuple[float, str]:
     """Expected tickets sold at the draw, with a confidence label.
 
     Far from the draw, today's sales say little, so the estimate leans on how
-    full the site's draws usually get. Close to the draw it leans on this
-    draw's own sales. Early figures are never read as "nobody will enter".
+    full the site's draws usually get. In the last two hours it goes by this
+    draw's own speed and the site's usual late rush, with a gradual change
+    over before that. Early figures are never read as "nobody will enter".
     """
     sold, total = d["sold"], d["total"]
     end = db.parse_iso(d["end_at"])
@@ -172,12 +196,18 @@ def project_final(d: dict[str, Any], v: dict[str, Any], now: datetime, fill: dic
     share = sold_share(hours, half)
     # Percentage-only sites round down, so allow for up to half a step more.
     seen = sold + (0.005 * total if d.get("sold_is_estimate") else 0)
-    own = seen / share * (1 + LATE_RUSH * min(1.0, hours / 0.5))
+    own = seen / share
     rate = v["recent"] if v["recent"] is not None else v["rate"]
     if rate is not None and v["span"] >= 1 and hours <= 12:
         own = (own + sold + rate * hours * 1.5) / 2
     final = share * min(own, total) + (1 - share) * usual
-    if hours <= 3 or (hours <= 12 and v["span"] >= 1):
+    if hours < 4:
+        late = min(float(total), seen * (1 + rush * hours))
+        if v["recent"] is not None and v["span"] >= 0.5:
+            late = (late + min(float(total), seen + v["recent"] * hours)) / 2
+        near = min(1.0, (4 - hours) / 2)
+        final = near * late + (1 - near) * final
+    if hours <= 1.5:
         confidence = "high"
     elif hours <= 30 or (hours <= 72 and learned):
         confidence = "medium"
@@ -444,7 +474,9 @@ def evaluate(draws: list[dict[str, Any]], settings: dict[str, Any], now: datetim
     """Add odds, projections and value to every draw that has enough data."""
     now = now or db.utcnow()
     snaps = snaps if snaps is not None else db.snapshots_for([d["draw_key"] for d in draws])
-    pace = closing_pace()
+    closed = db.closed_draws_with_history()
+    seen = db.snapshots_for([d["draw_key"] for d in closed])
+    pace, rush = closing_pace(closed, seen), late_rush(closed, seen)
     fills = db.final_fill()
     out = []
     for raw in draws:
@@ -484,7 +516,9 @@ def evaluate(draws: list[dict[str, Any]], settings: dict[str, Any], now: datetim
         if d["scorable"]:
             winners = d.get("winners") or 1
             d["projected"], d["confidence"] = project_final(d, v, now, fills.get(d["site_id"]),
-                                                             pace.get(d["site_id"], HALF_HOURS))
+                                                             pace.get(d["site_id"], HALF_HOURS),
+                                                             rush.get(d["site_id"], {}).get("rate", LATE_PER_HOUR))
+            d["rush_from"] = int(rush.get(d["site_id"], {}).get("n", 0))
             past = fills.get(d["site_id"])
             d["usual_known"] = bool(past and past["n"] >= 5)
             d["usual_final"] = (past["median"] if d["usual_known"] else TYPICAL_FILL) * d["total"]
