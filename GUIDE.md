@@ -45,7 +45,7 @@ CompScout reads the live figures from over 100 UK prize competition sites, works
 - **Sites.** Every site CompScout checks. Pick one to see all its comps and read its promise that draws go ahead.
 - **Budget.** Say how much you want to spend and it builds a mix of comps, with the number of tickets for each and your overall chance of winning something. Press **Swap it** to change any you don't like.
 - **My entries.** What you've entered, spent and won, how your odds stand right now, the result of each draw once the site publishes it, and how your luck compares with the odds.
-- **Analytics.** Charts of which prizes give the most back, how fast draws are selling and which sites leave the most tickets unsold.
+- **Analytics.** Charts of which prizes give the most back, how fast draws are selling and which sites leave the most tickets unsold. Click a dot on the first chart to see that competition's chances and open it.
 - **Manage sites.** Look for new sites, add one you know, or switch one off.
 - **Settings.** Your limits, your name on the sites, how often sites are checked, and how the app opens and closes.
 

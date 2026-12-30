@@ -19,6 +19,7 @@ import time
 import wave
 import zlib
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 from urllib.parse import urlparse
 
@@ -2106,6 +2107,14 @@ def ledger_charts(entries: list[dict[str, Any]]) -> None:
 # ======================================================================
 # Page: Analytics
 # ======================================================================
+def dot_clicked(widget: str) -> None:
+    """Remembers the competition behind the dot, then clears the chart so that the same dot can be clicked again."""
+    points = st.session_state[widget].selection.points
+    if points:
+        st.session_state.dot = points[0]["customdata"][5]
+        st.session_state.dots = st.session_state.get("dots", 0) + 1
+
+
 def page_analytics() -> None:
     st.title("Analytics")
     if empty_state():
@@ -2114,7 +2123,7 @@ def page_analytics() -> None:
     priced = [d for d in live if d["scorable"] and d["price"] and d["final_prob"]]
 
     st.subheader("Ticket price against chance of winning")
-    st.caption("Higher is better odds, further left is cheaper. Both scales are compressed so small and large draws fit together.")
+    st.caption("Higher is better odds, further left is cheaper. Both scales are compressed so small and large draws fit together. Click a dot to see its chances and open the competition.")
     groups = [("Other draws", c["gray"], [d for d in priced if d["verdict"]["tone"] not in ("good", "early") and not d["watched"]], 8),
               ("Stands out", c["blue"], [d for d in priced if d["verdict"]["tone"] in ("good", "early") and not d["watched"]], 11),
               ("On your watchlist", c["orange"], [d for d in priced if d["watched"]], 11)]
@@ -2123,18 +2132,23 @@ def page_analytics() -> None:
         if group:
             fig.add_scatter(x=[d["price"] for d in group], y=[1 / d["final_prob"] for d in group], mode="markers", name=name,
                             marker=dict(color=colour, size=size, line=dict(color=c["bg"], width=2)),
-                            customdata=[[esc(d["title"][:60]), esc(d["site"]), opt.money(d["price"]), opt.one_in(d["final_prob"]), opt.money(d["value"])] for d in group],
-                            hovertemplate="<b>%{customdata[0]}</b><br>%{customdata[1]}<br>%{customdata[2]} a ticket<br>%{customdata[3]} at the close<br>Prize %{customdata[4]}<extra></extra>")
+                            customdata=[[esc(d["title"][:60]), esc(d["site"]), opt.money(d["price"]), opt.one_in(d["final_prob"]), opt.money(d["value"]), d["draw_key"]] for d in group],
+                            hovertemplate="<b>%{customdata[0]}</b><br>%{customdata[1]}<br>%{customdata[2]} a ticket<br>%{customdata[3]} at the close<br>Prize %{customdata[4]}<br><i>Click to open</i><extra></extra>")
     prices = [p for p in (0.01, 0.05, 0.2, 1, 5, 20) if any(d["price"] >= p / 3 for d in priced)]
     odds = [10, 100, 1000, 10_000, 100_000, 1_000_000]
     fig.update_xaxes(type="log", title="Ticket price", tickvals=prices, ticktext=[opt.money(p) for p in prices])
     fig.update_yaxes(type="log", autorange="reversed", title="Chance per ticket at the close", tickvals=odds, ticktext=[f"1 in {o:,}" for o in odds])
-    chart(base_layout(fig, 460), "scatter")
+    widget = f"scatter-{st.session_state.get('dots', 0)}"
+    st.plotly_chart(base_layout(fig, 460, dragmode=False), width="stretch", key=widget, theme=None, config={"displayModeBar": False}, on_select=partial(dot_clicked, widget), selection_mode="points")
+    clicked = st.session_state.pop("dot", None)
+    found = next((d for d in live if d["draw_key"] == clicked), None) if clicked else None
+    if found:
+        calculator(found)
     with st.expander("See this as a table"):
         st.dataframe(pd.DataFrame([{"Competition": d["title"], "Site": d["site"], "Ticket": d["price"], "1 in": round(1 / d["final_prob"]), "Prize": d["value"],
-                                    "Return per £1": d["ev_ratio"]} for d in sorted(priced, key=lambda d: -(d["ev_ratio"] or 0))]), hide_index=True, width="stretch",
+                                    "Return per £1": d["ev_ratio"], "Link": d["url"]} for d in sorted(priced, key=lambda d: -(d["ev_ratio"] or 0))]), hide_index=True, width="stretch",
                      column_config={"Ticket": st.column_config.NumberColumn(format="£%.2f"), "Prize": st.column_config.NumberColumn(format="£%.0f"),
-                                    "Return per £1": st.column_config.NumberColumn(format="£%.2f")})
+                                    "Return per £1": st.column_config.NumberColumn(format="£%.2f"), "Link": st.column_config.LinkColumn(display_text="Open")})
 
     st.subheader("Where the value is")
     st.caption("Typical (median) return per £1 in each category, counting only draws with a known prize value. The best 15 are shown.")
